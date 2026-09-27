@@ -147,3 +147,15 @@ For variable methods use `.` not `::`.
 - `String::` -> associated functions on the type
 
 If completion popup does not open automatically, press `<C-Space>`.
+
+## Tree-sitter
+
+Uses the maintained `main` branch of `nvim-treesitter` (Neovim 0.12+).
+Install the parser compiler with `brew install tree-sitter-cli`; a C compiler,
+`curl`, and `tar` must also be available.
+
+The configured language parsers install automatically, as do parsers for other
+supported filetypes when opened. Highlighting uses Neovim's built-in Tree-sitter
+API; indentation uses `nvim-treesitter`. Run `:TSUpdate` to update parsers,
+`:TSLog` for installation errors, and `:checkhealth nvim-treesitter` to diagnose
+missing requirements.

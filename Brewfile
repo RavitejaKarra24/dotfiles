@@ -73,7 +73,7 @@ brew "python-tk@3.12"
 brew "redis"
 brew "ruff"                       # Python linting and formatting
 brew "sevenzip"
-brew "speedtest-cli"
+brew "speedtest-go"
 brew "spotify_player"             # Spotify TUI
 brew "sqlx-cli"
 brew "switchaudio-osx"            # Audio output switcher
