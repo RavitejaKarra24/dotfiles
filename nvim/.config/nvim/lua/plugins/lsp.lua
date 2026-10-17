@@ -75,6 +75,33 @@ return {
         require("mason").setup()
       end)
 
+      local typescript_root_dir = vim.lsp.config.ts_ls.root_dir
+      local native_typescript_root_dir = vim.lsp.config.tsc.root_dir
+
+      local function has_native_typescript(root)
+        local manifest = vim.fs.joinpath(root, "node_modules", "typescript", "package.json")
+        local ok, package = pcall(function()
+          return vim.json.decode(table.concat(vim.fn.readfile(manifest), "\n"))
+        end)
+        local major = ok and type(package) == "table" and tonumber(tostring(package.version):match("^(%d+)")) or nil
+        return major ~= nil and major >= 7
+      end
+
+      -- Choose one server per workspace, using its installed TypeScript version.
+      local function typescript_root(native)
+        return function(bufnr, on_dir)
+          typescript_root_dir(bufnr, function(root)
+            if has_native_typescript(root) == native then
+              if native then
+                native_typescript_root_dir(bufnr, on_dir)
+              else
+                on_dir(root)
+              end
+            end
+          end)
+        end
+      end
+
       local servers = {
         basedpyright = {
           settings = {
@@ -85,7 +112,8 @@ return {
             },
           },
         },
-        ts_ls = {},
+        ts_ls = { root_dir = typescript_root(false) },
+        tsc = { root_dir = typescript_root(true) },
         rust_analyzer = {},
         lua_ls = {
           settings = {

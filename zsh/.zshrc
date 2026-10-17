@@ -355,3 +355,11 @@ alias rust-book='open -a "Zen Browser" ~/dock/raviteja/rust/book/book/index.html
 # Added by Antigravity CLI installer
 [[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
 [ -s "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
+codex-personal() {
+    CODEX_HOME="$HOME/.codex-accounts/personal" command codex "$@"
+}
+
+codex-work() {
+    CODEX_HOME="$HOME/.codex-accounts/work" command codex "$@"
+}

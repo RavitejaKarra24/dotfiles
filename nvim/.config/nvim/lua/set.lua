@@ -8,6 +8,17 @@ vim.opt.softtabstop = 4
 vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
 
+vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("JavaScriptTypeScriptIndent", { clear = true }),
+    pattern = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
+    callback = function(event)
+        vim.bo[event.buf].tabstop = 2
+        vim.bo[event.buf].softtabstop = 2
+        vim.bo[event.buf].shiftwidth = 2
+        vim.bo[event.buf].expandtab = true
+    end,
+})
+
 vim.opt.smartindent = true
 
 vim.opt.wrap = false
