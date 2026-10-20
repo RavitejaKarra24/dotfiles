@@ -90,7 +90,7 @@ Hunt for: `transition: all`, animated layout properties, Framer Motion shorthand
 }
 ```
 
-Reduced motion means fewer and gentler animations, **not zero** — keep transitions that aid comprehension, remove position changes. In JS: `useReducedMotion()` and branch transform values.
+Every animation must honor reduced motion. Static/instant feedback is valid; optional short opacity/color changes must aid comprehension without delaying content. In JS, use `useReducedMotion()` with a conservative initial fallback; remove position changes. Verify static/server visibility and failure paths.
 
 Hunt for: movement with no `prefers-reduced-motion` handling, ungated `:hover` motion, reduced-motion implementations that nuke all feedback.
 
@@ -98,7 +98,7 @@ Hunt for: movement with no `prefers-reduced-motion` handling, ungated `:hover` m
 
 - Motion should match the product's personality — playful can be bouncier, a dashboard stays crisp. Mismatched personality across components is a finding.
 - Curves and durations should live as shared tokens. Five hand-typed cubic-beziers that almost match is a consolidation finding.
-- Everything-at-once group entrances where a **30–80ms stagger** belongs. Stagger is decorative — it must never block interaction.
+- Consider a **30–80ms stagger** only for a justified occasional sequence. Everything-at-once/static rendering is not a finding by itself; stagger must never block interaction.
 - A jarring crossfade that shows two overlapping states can be masked with subtle `filter: blur(2px)` during the transition.
 
 Hunt for: duplicated near-identical easings/durations, one bouncy component in a crisp app, list/grid entrances with no stagger, crossfades that visibly double-expose.

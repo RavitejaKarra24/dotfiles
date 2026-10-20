@@ -3,13 +3,17 @@ name: argent-android-emulator-setup
 description: Set up and connect to an Android emulator using argent MCP tools. Use when starting a new session on Android, booting an emulator, getting a device serial, or before any UI interaction task.
 ---
 
+## Capability boundary
+
+The Argent tools named below are optional MCP capabilities, not guaranteed Pi tools. Inspect actual exposed schemas before calling them; do not invent calls or install/connect MCP servers merely because this document names them. If unavailable, use existing `adb`/Android CLI capabilities where semantics match: `adb devices -l` lists devices and `emulator -list-avds` lists AVDs. Use `command -v adb` and `command -v emulator` as nonmutating availability checks first. Booting emulators, port reversal, installing apps, granting permissions, and wiping data are actions requiring the user's task scope, not preflight. If no equivalent is available, report the blocker and request setup approval. Referenced Argent companion skills may not be installed; use only advertised skills or verified bundled paths, never silently fetch them.
+
 ## 1. Prerequisites
 
 - **Android SDK Platform Tools** on PATH — provides `adb`.
 - **Android Emulator** on PATH — needed to boot AVDs. If you will only use an already-running emulator or a physical device, adb alone is sufficient.
 - An AVD created via Android Studio or `avdmanager create avd`.
 
-Verify with `adb version` and `emulator -list-avds`.
+After availability checks, use `adb version` and, when device discovery is in scope, `emulator -list-avds`.
 
 ## 2. Setup
 
@@ -27,4 +31,4 @@ Pass the Android serial as `udid` to the unified interaction tools — `gesture-
 - Serials are the adb device id. iOS UDIDs and Android serials are not interchangeable, but you do NOT need to tell the tools which platform — dispatch is automatic.
 - `describe` on Android returns a shallower tree than iOS (no accessibility-service equivalent), but covers most tap-target discovery.
 - `reinstall-app` on Android always installs with `-g` so first-launch runtime permissions are pre-granted.
-- To stop the emulator, run `adb -s <serial> emu kill` from a shell (clean shutdown). Never `pkill -9`/`kill -9` qemu — a hard kill leaves the userdata image dirty, after which cold boots can hang for many minutes doing recovery (runaway writes, `boot_completed` never flips). If an image gets into that state, boot once with `-wipe-data` to reset it.
+- To stop the emulator, run `adb -s <serial> emu kill` from a shell (clean shutdown). Never `pkill -9`/`kill -9` qemu — a hard kill leaves the userdata image dirty, after which cold boots can hang for many minutes doing recovery (runaway writes, `boot_completed` never flips). If an image gets into that state, explain that `-wipe-data` destroys its user data and obtain explicit approval before resetting it.

@@ -1,7 +1,7 @@
 ---
 name: macos-development
 description: macOS app development with SwiftUI/AppKit, architecture, capabilities, and Tahoe APIs. Use for native Mac apps and platform features.
-allowed-tools: [Read, Glob, Grep, WebFetch]
+allowed-tools: read fd rg search scrape
 last_verified: 2026-07-16
 review_by: 2027-06-22
 os_version: iOS 27 / macOS 27
@@ -22,6 +22,8 @@ Use this skill when the user:
 - Needs architecture guidance for macOS apps
 
 ## Available Modules
+
+Resolve module paths relative to this loaded SKILL.md directory. Read the selected module's `<module>/SKILL.md` first, then its relevant files below; Pi does not separately discover these nested modules. Use native `read`, `fd`, and `rg`; use `search`/`scrape` for public Apple documentation if needed. Frontmatter does not grant capabilities. Preserve project deployment targets and conventions; avoid unrelated rewrites.
 
 Read relevant module files based on the user's needs:
 

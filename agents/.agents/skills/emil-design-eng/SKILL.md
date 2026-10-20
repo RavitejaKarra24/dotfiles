@@ -1,7 +1,12 @@
 ---
 name: emil-design-eng
-description: This skill encodes Emil Kowalski's philosophy on UI polish, component design, animation decisions, and the invisible details that make software feel great.
+description: "Specialist guidance from Emil Kowalski's design engineering philosophy for interaction polish, component craft, and motion decisions. Use for focused craft questions or an explicit Emil-style review, not routine frontend setup."
 ---
+
+## Scope and precedence
+
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
+
 
 # Design Engineering
 
@@ -430,7 +435,7 @@ Use `clip-path: inset(0 100% 0 0)` on a colored overlay. On `:active`, transitio
 
 ### Image reveals on scroll
 
-Start with `clip-path: inset(0 0 100% 0)` (hidden from bottom). Animate to `inset(0 0 0 0)` when the element enters the viewport. Use `IntersectionObserver` or Framer Motion's `useInView` with `{ once: true, margin: "-100px" }`.
+Keep the image visible in base/static markup. Only if a reveal serves a requested purpose, enhance it after initialization with a bounded clip-path animation; restore visibility on cancellation/failure and skip it under reduced motion. Never depend on an observer to unhide content.
 
 ### Comparison sliders
 
@@ -526,7 +531,7 @@ element.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)'
 
 ### prefers-reduced-motion
 
-Animations can cause motion sickness. Reduced motion means fewer and gentler animations, not zero. Keep opacity and color transitions that aid comprehension. Remove movement and position animations.
+Animations can cause motion sickness. Reduced motion requires removing unnecessary movement and position animation. Static/instant feedback is valid; optional short opacity/color transitions must aid comprehension without delaying content.
 
 ```css
 @media (prefers-reduced-motion: reduce) {
@@ -602,13 +607,16 @@ Pressing should be slow when it needs to be deliberate (hold-to-delete: 2s linea
 
 ## Stagger Animations
 
-When multiple elements enter together, stagger their appearance. Each element animates in with a small delay after the previous one. This creates a cascading effect that feels more natural than everything appearing at once.
+When an occasional group entrance has a concrete purpose, a short stagger can communicate sequence. It is optional; simultaneous/static rendering is often better. Keep content visible without JavaScript and skip movement/delays for reduced motion.
 
 ```css
 .item {
-  opacity: 0;
-  transform: translateY(8px);
-  animation: fadeIn 300ms ease-out forwards;
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .item { animation: fadeIn 300ms ease-out backwards; }
 }
 
 .item:nth-child(1) {
@@ -625,6 +633,7 @@ When multiple elements enter together, stagger their appearance. Each element an
 }
 
 @keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
   to {
     opacity: 1;
     transform: translateY(0);
@@ -671,4 +680,4 @@ When reviewing UI code, check for:
 | Keyframes on rapidly-triggered element     | Use CSS transitions for interruptibility                         |
 | Framer Motion `x`/`y` props under load     | Use `transform: "translateX()"` for hardware acceleration        |
 | Same enter/exit transition speed           | Make exit faster than enter (e.g., enter 2s, exit 200ms)         |
-| Elements all appear at once                | Add stagger delay (30-80ms between items)                        |
+| A justified occasional entrance needs sequencing | Optional short stagger (30-80ms); static defaults and reduced-motion fallback |

@@ -1,11 +1,16 @@
 ---
 name: vercel-react-view-transitions
-description: Guide for implementing smooth, native-feeling animations using React's View Transition API (`<ViewTransition>` component, `addTransitionType`, and CSS view transition pseudo-elements). Use this skill whenever the user wants to add page transitions, animate route changes, create shared element animations, animate enter/exit of components, animate list reorder, implement directional (forward/back) navigation animations, or integrate view transitions in Next.js. Also use when the user mentions view transitions, `startViewTransition`, `ViewTransition`, transition types, or asks about animating between UI states in React without third-party animation libraries.
+description: "Implement requested React ViewTransition/shared-element or route-transition behavior, or review existing ViewTransition integration. Verify installed framework support first. Not a reason to animate every state, list, or route."
 license: MIT
 metadata:
   author: vercel
   version: "1.0.0"
 ---
+
+## Scope and precedence
+
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
+
 
 # React View Transitions
 
@@ -15,7 +20,7 @@ Animate between UI states using the browser's native `document.startViewTransiti
 
 Every `<ViewTransition>` should communicate a spatial relationship or continuity. If you can't articulate what it communicates, don't add it.
 
-Implement **all** applicable patterns from this list, in this order:
+Choose only patterns that serve the requested behavior. The list is a lookup order, not a requirement to animate every eligible surface:
 
 | Priority | Pattern | What it communicates |
 |----------|---------|---------------------|
@@ -25,7 +30,7 @@ Implement **all** applicable patterns from this list, in this order:
 | 4 | **State change** (`enter`/`exit`) | "Something appeared/disappeared" |
 | 5 | **Route change** (layout-level) | "Going to a new place" |
 
-This is an implementation order, not a "pick one" list. Implement every pattern that fits the app. Only skip a pattern if the app has no use case for it.
+A static update, list, or route is valid even when an API could animate it. Do not broaden scope or add transitions merely to exhaust the catalog.
 
 ### Choosing Animation Style
 
@@ -42,9 +47,9 @@ Reserve directional slides for hierarchical navigation (list → detail) and ord
 
 ## Availability
 
-- **Next.js:** Do **not** install `react@canary` — the App Router already bundles React canary internally. `ViewTransition` works out of the box. `npm ls react` may show a stable-looking version; this is expected.
-- **Without Next.js:** Install `react@canary react-dom@canary` (`ViewTransition` is not in stable React).
-- Browser support: Chromium 111+, Firefox 144+, Safari 18.2+. Graceful degradation on unsupported browsers.
+- Inspect installed React/Next.js versions, exported APIs, types, and documented framework flags first. Do not assume every App Router release exposes `<ViewTransition>`, or infer support solely from a stable-looking `npm ls react` result.
+- Do not silently install canary React or upgrade framework dependencies. If the installed runtime lacks the API, explain the blocker and offer ordinary navigation/static updates or request a separate version-change decision.
+- Browser and React integration support differ by version and feature. Feature-detect native support and verify the project's target browsers; unsupported browsers must retain functional navigation and visible content.
 
 ---
 
@@ -177,7 +182,7 @@ export function DirectionalTransition({ children }: { children: React.ReactNode 
 
 ### `router.back()` and Browser Back Button
 
-`router.back()` and the browser's back/forward buttons do **not** trigger view transitions (`popstate` is synchronous, incompatible with `startViewTransition`). Use `router.push()` with an explicit URL instead.
+History transition behavior depends on the installed router/runtime. Preserve correct history and back/forward semantics; do not substitute `router.push()` just to force animation. Test the supported integration and gracefully skip the effect where unavailable.
 
 ### Types and Suspense
 

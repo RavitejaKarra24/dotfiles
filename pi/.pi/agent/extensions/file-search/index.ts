@@ -50,6 +50,7 @@ import {
   RG_TOOL_DESCRIPTION,
 } from "./src/prompt.ts";
 import { discardCapturedOutput, executeSearchProcess } from "./src/process.ts";
+import { renderSearchResult } from "./src/render.ts";
 
 export function makeBinaryInitializers(
   binDir: string,
@@ -261,20 +262,12 @@ export default function fileSearchTools(pi: ExtensionAPI) {
       return new Text(text, 0, 0);
     },
 
-    renderResult(result, { expanded, isPartial }, theme) {
-      if (isPartial) return new Text(theme.fg("warning", "Searching..."), 0, 0);
-      const details = result.details;
-      if (!details || details.matchCount === 0) {
-        return new Text(theme.fg("dim", "No files found"), 0, 0);
-      }
-      let text = theme.fg(
-        "success",
-        `${details.matchCount} ${details.matchCount === 1 ? "entry" : "entries"}`,
+    renderResult(result, options, theme, context) {
+      return new Text(
+        renderSearchResult("fd", result, options, theme, context),
+        0,
+        0,
       );
-      if (details.truncated) text += theme.fg("warning", " (truncated)");
-      if (expanded)
-        text += expandedPreview(result, details.fullOutputPath, theme);
-      return new Text(text, 0, 0);
     },
   });
 
@@ -332,50 +325,14 @@ export default function fileSearchTools(pi: ExtensionAPI) {
       return new Text(text, 0, 0);
     },
 
-    renderResult(result, { expanded, isPartial }, theme) {
-      if (isPartial) return new Text(theme.fg("warning", "Searching..."), 0, 0);
-      const details = result.details;
-      if (!details || details.outputLines === 0) {
-        return new Text(theme.fg("dim", "No matches found"), 0, 0);
-      }
-      let text = theme.fg(
-        "success",
-        `${details.outputLines} output ${details.outputLines === 1 ? "line" : "lines"}`,
+    renderResult(result, options, theme, context) {
+      return new Text(
+        renderSearchResult("rg", result, options, theme, context),
+        0,
+        0,
       );
-      if (details.truncated) text += theme.fg("warning", " (truncated)");
-      if (expanded)
-        text += expandedPreview(result, details.fullOutputPath, theme);
-      return new Text(text, 0, 0);
     },
   });
-}
-
-const PREVIEW_LINES = 20;
-
-interface ThemeLike {
-  fg(color: string, text: string): string;
-}
-
-function expandedPreview(
-  result: { content: { type: string; text?: string }[] },
-  fullOutputPath: string | undefined,
-  theme: ThemeLike,
-) {
-  let text = "";
-  const content = result.content[0];
-  if (content?.type === "text" && content.text) {
-    const lines = content.text.split("\n");
-    for (const line of lines.slice(0, PREVIEW_LINES)) {
-      text += `\n${theme.fg("dim", line)}`;
-    }
-    if (lines.length > PREVIEW_LINES) {
-      text += `\n${theme.fg("muted", `... ${lines.length - PREVIEW_LINES} more lines`)}`;
-    }
-  }
-  if (fullOutputPath) {
-    text += `\n${theme.fg("dim", `Full output: ${fullOutputPath}`)}`;
-  }
-  return text;
 }
 
 function fdParameters() {

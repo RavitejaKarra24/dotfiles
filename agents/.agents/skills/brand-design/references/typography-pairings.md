@@ -244,9 +244,9 @@ A single type scale that works with any of the above pairs. The skill writes thi
 
 `next/font/google` inlines font files at build time — no FOUT, no runtime fetch, no layout shift. That's why we use it instead of `<link>` tags. The user doesn't need to think about it, but it's worth writing into `brand.md` so they know not to swap it out for a naive `<link>` later.
 
-## The default — Inter + JetBrains Mono
+## Optional neutral pairing — Inter + JetBrains Mono
 
-If the user picks "neither", says "skip", ignores the question, or gives an unclear answer, **default to Pair A — Inter + JetBrains Mono**. Do not fall back to a system stack. Do not fall back to no font.
+Pair A remains a valid neutral choice, not an automatic replacement. If the user says "skip", "neither", or "no", preserve existing typography or the system stack for a new unguided project. If unclear, ask one clarification before changing fonts. Missing consent is not a font selection.
 
 Why Inter as the default:
 - It's free on Google Fonts, served instantly by `next/font/google`
@@ -255,8 +255,4 @@ Why Inter as the default:
 - It's the single most battle-tested UI font in modern web apps
 - JetBrains Mono pairs with it cleanly for numbers, addresses, and code
 
-Wire it exactly as Pair A's snippet describes, tell the user in conversation:
-
-> No custom typography picked — defaulting to **Inter + JetBrains Mono**. You can change this later by re-running `brand-design`.
-
-Then continue to step 7 (gradients). The user never ends up with zero typography set.
+Only if Pair A was approved, adapt its snippet to the installed stack and report what changed. Otherwise continue with existing/system typography. Do not fetch fonts or persist theme changes outside the requested scope.

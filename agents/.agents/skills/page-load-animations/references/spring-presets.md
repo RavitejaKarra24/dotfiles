@@ -1,5 +1,8 @@
 # Spring Presets
 
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
 Quick-reference tables for spring configs, easing curves, stagger values, and duration presets. Use these as starting points — tune for your specific UI.
 
 ## Spring Presets (stiffness/damping)

@@ -51,7 +51,7 @@ function parsePullRequestJson(value: string) {
   }
 }
 
-export default function gitInfo(pi: ExtensionAPI) {
+export default function gitInfo(pi: ExtensionAPI, makeRuntime = createRuntime) {
   let state = emptyGitInfoState();
   let runtime: GitInfoRuntime | undefined;
   let pollingFiber: Fiber.Fiber<void> | undefined;
@@ -60,7 +60,7 @@ export default function gitInfo(pi: ExtensionAPI) {
   let queriedPrBranch: string | null = null;
   const refreshCoordinator = makeRefreshCoordinator();
 
-  const getRuntime = () => (runtime ??= createRuntime());
+  const getRuntime = () => (runtime ??= makeRuntime());
   const publish = () => pi.events.emit(GIT_INFO_CHANNEL, { ...state });
   const run = (
     command: string,
@@ -88,7 +88,8 @@ export default function gitInfo(pi: ExtensionAPI) {
   ) =>
     Effect.suspend(() => {
       if (refreshGeneration !== generation) return Effect.void;
-      currentContext = ctx;
+      // Explicit headless commands may refresh once, but must not enable polling.
+      if (ctx.mode === "tui") currentContext = ctx;
 
       return Effect.gen(function* () {
         const repo = yield* run(
@@ -166,7 +167,9 @@ export default function gitInfo(pi: ExtensionAPI) {
 
   const poll = () =>
     Effect.suspend(() =>
-      currentContext ? refreshIfIdle(currentContext) : Effect.void,
+      currentContext?.mode === "tui"
+        ? refreshIfIdle(currentContext)
+        : Effect.void,
     ).pipe(
       Effect.catchDefect(reportBackgroundDefect),
       Effect.repeat(Schedule.fixed(POLL_INTERVAL_MS)),
@@ -180,6 +183,7 @@ export default function gitInfo(pi: ExtensionAPI) {
     );
 
   const refreshInBackground = (ctx: ExtensionContext) => {
+    if (ctx.mode !== "tui") return;
     forkBackground(refreshIfIdle(ctx));
   };
 
@@ -190,6 +194,7 @@ export default function gitInfo(pi: ExtensionAPI) {
   pi.on("session_start", async (_event, ctx) => {
     generation += 1;
     queriedPrBranch = null;
+    currentContext = undefined;
 
     const previousPollingFiber = pollingFiber;
     pollingFiber = undefined;
@@ -197,6 +202,7 @@ export default function gitInfo(pi: ExtensionAPI) {
       await getRuntime().runPromise(Fiber.interrupt(previousPollingFiber));
     }
 
+    if (ctx.mode !== "tui") return;
     await runEffect(getRuntime(), refresh(ctx));
     pollingFiber = forkBackground(poll());
   });

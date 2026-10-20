@@ -1,5 +1,8 @@
 # List Stagger
 
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
 Animate lists, card grids, and row collections with staggered spring entrances. Each item enters with a slight delay after the previous one, creating a cascade effect.
 
 ## When to Use
@@ -29,12 +32,12 @@ The core pattern: use `i * stagger` for the delay. Never use framer-motion's `st
 {items.map((item, i) => (
   <motion.div
     key={item.id}
-    initial={{ opacity: 0, y: CARDS.offsetY }}
+    initial={false}
     animate={{
-      opacity: isVisible ? 1 : 0,
-      y:       isVisible ? 0 : CARDS.offsetY,
+      opacity: 1,
+      y: reduce || isVisible ? 0 : CARDS.offsetY,
     }}
-    transition={{ ...CARDS.spring, delay: i * CARDS.stagger }}
+    transition={reduce ? { duration: 0 } : { ...CARDS.spring, delay: Math.min(i * CARDS.stagger, 0.24) }}
   >
     <ItemComponent item={item} />
   </motion.div>
@@ -55,12 +58,13 @@ function StaggerItem({
   config: { stagger: number; offsetY: number; spring: object };
   children: React.ReactNode;
 }) {
+  const reduce = useReducedMotion() !== false;
   return (
     <motion.div
       className="w-full"
-      initial={{ opacity: 0, y: config.offsetY }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ ...config.spring, delay: index * config.stagger }}
+      transition={reduce ? { duration: 0 } : { ...config.spring, delay: Math.min(index * config.stagger, 0.24) }}
     >
       {children}
     </motion.div>
@@ -90,17 +94,18 @@ When a list is a child of a choreographed page, receive the stage as a prop:
 
 ```tsx
 function CardGrid({ loadStage }: { loadStage: number }) {
+  const reduce = useReducedMotion() !== false;
   return (
     <>
       {items.map((item, i) => (
         <motion.div
           key={item.id}
-          initial={{ opacity: 0, y: CARDS.offsetY }}
+          initial={false}
           animate={{
-            opacity: loadStage >= 1 ? 1 : 0,
-            y:       loadStage >= 1 ? 0 : CARDS.offsetY,
+            opacity: 1,
+            y: reduce || loadStage >= 1 ? 0 : CARDS.offsetY,
           }}
-          transition={{ ...CARDS.spring, delay: i * CARDS.stagger }}
+          transition={reduce ? { duration: 0 } : { ...CARDS.spring, delay: Math.min(i * CARDS.stagger, 0.24) }}
         >
           <Card item={item} />
         </motion.div>

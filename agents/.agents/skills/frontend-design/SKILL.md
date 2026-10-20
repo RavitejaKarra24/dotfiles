@@ -1,8 +1,13 @@
 ---
 name: frontend-design
-description: Create distinctive, intentional frontend visual design that avoids generic AI templates.
+description: "Distinctive art direction for a requested new visual concept, landing page, or creative frontend. Use when the brief calls for a deliberate visual identity, not routine component implementation or preservation-only edits."
 license: Complete terms in LICENSE.txt
 ---
+
+## Scope and precedence
+
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
+
 
 # Frontend Design
 

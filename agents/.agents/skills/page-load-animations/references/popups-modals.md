@@ -1,5 +1,8 @@
 # Popups and Modals
 
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
 Animate modals, dropdowns, and popovers with layered entrance sequences: backdrop, then panel, then inner content. The layering creates depth and directs attention.
 
 ## When to Use
@@ -57,31 +60,31 @@ const CARDS = {
     <div className="fixed inset-0 z-[100] flex items-center justify-center">
       {/* Layer 1: Backdrop */}
       <motion.div
-        initial={{ opacity: 0 }}
+        initial={false}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        transition={{ duration: BACKDROP.fadeIn }}
+        transition={{ duration: reduce ? 0 : BACKDROP.fadeIn }}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Layer 2: Panel */}
       <motion.div
-        initial={{ opacity: 0, scale: PANEL.scale }}
+        initial={false}
         animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: PANEL.scale }}
-        transition={PANEL.spring}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, scale: PANEL.scale }}
+        transition={reduce ? { duration: 0 } : PANEL.spring}
         className="relative z-10 w-[420px] rounded-2xl"
       >
         {/* Layer 3: Content with stagger */}
         {options.map((option, i) => (
           <motion.div
             key={option.id}
-            initial={{ opacity: 0, y: CARDS.offsetY }}
+            initial={false}
             animate={{ opacity: 1, y: 0 }}
-            transition={{
+            transition={reduce ? { duration: 0 } : {
               ...CARDS.spring,
-              delay: CARDS.initialDelay + i * CARDS.stagger,
+              delay: Math.min(CARDS.initialDelay + i * CARDS.stagger, 0.24),
             }}
           >
             <OptionCard {...option} />
@@ -125,18 +128,18 @@ const OPEN = {
 <AnimatePresence mode="wait">
   {isOpen && (
     <motion.div
-      initial={{ opacity: 0, y: -8, scale: 0.97 }}
+      initial={false}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.97 }}
-      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
+      transition={{ duration: reduce ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
       className="absolute top-full right-0 mt-2 z-[60]"
     >
       {sections.map((section, i) => (
         <motion.div
           key={section.id}
-          initial={{ opacity: 0, y: OPEN.offsetY }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ ...OPEN.spring, delay: i * OPEN.stagger }}
+          transition={reduce ? { duration: 0 } : { ...OPEN.spring, delay: Math.min(i * OPEN.stagger, 0.24) }}
         >
           {section.content}
         </motion.div>

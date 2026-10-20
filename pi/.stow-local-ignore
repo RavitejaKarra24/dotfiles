@@ -1,8 +1,11 @@
+# Slash-free patterns match basenames in GNU Stow. Do not embed (^|/) in
+# these patterns: Stow adds path boundaries itself.
 node_modules
-(^|/)(npm|sessions|workflows|bin)(/|$)
-(^|/)\.env$
-(^|/)(auth|trust|models-store)\.json$
-.*\.(log|tmp|bak|swp|swo)$
+(npm|sessions|workflows|bin|install|performance|checkpoints|codex-accounts-backups)
+\.env
+(auth|trust|models-store|codex-accounts-state|mcp-auth)\.json
+mcp\.json\..+
+.*\.(log|tmp|bak|swp|swo)
 
 # A .stow-local-ignore replaces stow's built-in defaults rather than adding
 # to them, so the default ^/README.* and ^/LICENSE.* entries have to be
@@ -11,3 +14,4 @@ node_modules
 # nested READMEs (e.g. skills/*/README.md) are still stowed.
 ^/README.*
 ^/LICENSE.*
+^/scripts

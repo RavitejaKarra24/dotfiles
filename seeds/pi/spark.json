@@ -1,0 +1,8 @@
+{
+  "footer": false,
+  "credits": {
+    "providers": {
+      "openai-codex": false
+    }
+  }
+}

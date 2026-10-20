@@ -37,7 +37,7 @@ Always respect it. This is an accessibility setting, not a preference.
 
 **Framer Motion:** use the `useReducedMotion` hook and set duration to 0 or disable transforms when it returns true.
 
-Never animate `opacity` changes on essential content for reduced-motion users either — if they turned it on, they get no motion or instant transitions, not a slow fade.
+Use static/instant transitions for essential content in reduced mode. A short non-delaying crossfade is optional only when it aids comprehension; do not require residual animation.
 
 ## Duration tiers
 
@@ -69,10 +69,11 @@ Tailwind: `ease-out`, `ease-in`, `ease-in-out`. Use a custom timing function via
 
 ## Properties — what's cheap, what's not
 
-**Animate these (GPU-accelerated, cheap):**
+**Prefer these (usually compositor-friendly; verify under actual load):**
 - `transform` (translate, scale, rotate)
 - `opacity`
-- `filter` (sparingly)
+
+`filter`/blur can trigger expensive paint; use only on small isolated surfaces when justified and measured.
 
 **Avoid animating these (trigger layout, expensive):**
 - `width`, `height`, `top`, `left`, `margin`, `padding`
@@ -127,7 +128,7 @@ For any interactive element with hover/focus/active states:
 
 ## Framer-Motion Production Recipes
 
-This file covers animation theory — when to animate, duration tiers, easing curves, GPU properties, reduced motion. For production framer-motion code recipes, see the **`page-load-animations`** skill (`skills/build/page-load-animations/`), which covers:
+This file covers animation theory — when to animate, duration tiers, easing curves, GPU properties, reduced motion. For production framer-motion code recipes, see the **`page-load-animations`** skill ([SKILL.md](../../page-load-animations/SKILL.md)), which covers:
 
 - Page entrance choreography (stage-driven, spring physics)
 - Staggered list animations

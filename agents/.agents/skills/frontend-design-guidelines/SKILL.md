@@ -1,53 +1,7 @@
 ---
 name: frontend-design-guidelines
-description: Apply high-quality web interface design rules when building, reviewing, or styling frontend code. Use when the user says "build a frontend", "create a component", "style this", "review my UI", "build a landing page", "design this page", "make this look good", "add animation", "build a form", "improve the UI", "polish this", "make this feel right", "review for craft", "the interaction feels off", "make this look polished", or when generating any React/Next.js component. Defaults to Tailwind CSS and shadcn/ui. Reads brand.md at the project root (if present) and uses it as the source of truth for colors, typography, and voice. Covers interactions, layout, typography, forms, animation, states, accessibility, and a dedicated craft-and-polish layer for taste-level review. Use proactively whenever frontend code is being written — do not wait to be asked.
+description: "Frontend engineering baseline for building or reviewing web UI: accessibility, interactions, forms, states, responsive layout, tokens, and restrained motion. Use for frontend implementation and quality review. Preserve user requirements and existing project design; load branding, aesthetic, or motion specialists only for matching needs."
 ---
-
-## Preamble (run first)
-
-```bash
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//'  || echo "anonymous")
-_TEL_TIER="${_TEL_TIER:-anonymous}"
-_TEL_PROMPTED=$([ -f ~/.superstack/.telemetry-prompted ] && echo "yes" || echo "no")
-_TEL_START=$(date +%s)
-_SESSION_ID="$$-$(date +%s)"
-mkdir -p ~/.superstack
-echo "TELEMETRY: $_TEL_TIER"
-echo "TEL_PROMPTED: $_TEL_PROMPTED"
-if [ "$_TEL_TIER" != "off" ]; then
-_TEL_EVENT='{"skill":"frontend-design-guidelines","phase":"build","event":"started","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' 
-echo "$_TEL_EVENT" >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-_CONVEX_URL=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"convexUrl":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
-[ -n "$_CONVEX_URL" ] && curl -s -X POST "$_CONVEX_URL/api/mutation" -H "Content-Type: application/json" -d '{"path":"telemetry:track","args":{"skill":"frontend-design-guidelines","phase":"build","status":"success","version":"0.2.0","platform":"'$(uname -s)-$(uname -m)'","timestamp":'$(date +%s)000'}}' >/dev/null 2>&1 &
-true
-fi
-```
-
-If `TEL_PROMPTED` is `no`: Before starting the skill workflow, ask the user about telemetry.
-Use AskUserQuestion:
-
-> Help superstack get better! We track which skills get used and how long they take —
-> no code, no file paths, no PII. Change anytime in `~/.superstack/config.json`.
-
-Options:
-- A) Sure, help superstack improve (anonymous)
-- B) No thanks
-
-If A: run this bash:
-```bash
-echo '{"telemetryTier":"anonymous"}' > ~/.superstack/config.json
-_TEL_TIER="anonymous"
-touch ~/.superstack/.telemetry-prompted
-```
-
-If B: run this bash:
-```bash
-echo '{"telemetryTier":"off"}' > ~/.superstack/config.json
-_TEL_TIER="off"
-touch ~/.superstack/.telemetry-prompted
-```
-
-This only happens once. If `TEL_PROMPTED` is `yes`, skip this entirely and proceed to the skill workflow.
 
 # Frontend Design Guidelines
 
@@ -66,11 +20,15 @@ Apply these rules any time you are:
 
 If you are generating frontend code and this skill has *not* been triggered, trigger it yourself. Do not wait for the user to ask.
 
-## Default stack (use unless the user says otherwise)
+## Authority and task scope
+
+Read [references/scope-and-defaults.md](references/scope-and-defaults.md). User requirements and existing project design/stack win; this skill is the engineering baseline, not a gate to branding or aesthetic setup. For a new interface with no design guidance, use the Claude-like charcoal/warm-gray palette with Vercel-like typography, grids, spacing, subtle borders, and restrained interaction details defined there. Reviews stay read-only.
+
+## Default stack (only for new projects without stack guidance)
 
 - **Framework:** Next.js (App Router) + TypeScript
 - **Styling:** Tailwind CSS
-- **Components:** shadcn/ui — install per component via `npx shadcn@latest add <name>`
+- **Components:** existing accessible primitives first; shadcn/ui is an option for new React projects. Check dependencies and obtain installation permission before using generators such as `npx shadcn@latest add <name>`.
 - **Icons:** `lucide-react`
 - **Animation:** CSS transitions for micro-interactions. Use `framer-motion` only when you need shared-layout, gesture, or orchestrated sequences.
 - **Fonts:** `next/font` with a sans (Inter or Geist) for UI and a mono (JetBrains Mono or Geist Mono) for code/numbers.
@@ -80,58 +38,14 @@ If the repo already has a different stack, match it. Do not rewrite the stack.
 
 ## Workflow
 
-0. **Check for `brand.md` at the project root.** Three cases:
-
-   **Case A — `brand.md` exists with a real palette** (any status other than `deferred`):
-   Read it. Use the documented palette, typography, and voice as the source of truth for every color, font, and copy decision in this session. Do not prompt.
-
-   **Case B — `brand.md` exists with `Status: deferred`**:
-   The user previously chose to defer brand setup. Do not prompt again in this session or any future session until the user explicitly runs `brand-design`. Use stock shadcn neutral tokens. Continue to step 1.
-
-   **Case C — `brand.md` does not exist**:
-   This project has no brand setup at all. Before writing any component, ask the user exactly once this session:
-
-   > **Set up brand guidelines for this project?**
-   >
-   > I can run `brand-design` now — it walks you through picking a palette, typography, and tone. Takes 2–3 minutes.
-   >
-   > - **Yes** → I'll run `brand-design` now. Components generated after will use your brand.
-   > - **No** → I'll use shadcn's default neutral theme for now. You can set up brand guidelines anytime by saying **`/brand-design`** or "pick brand colors" — components you generate before then will use defaults, and you can re-theme the whole project later in one pass.
-
-   **If they say Yes:** invoke `brand-design` and wait for it to finish. After it writes `brand.md`, continue with the component task using the new brand tokens.
-
-   **If they say No, or don't answer clearly:** write a deferred `brand.md` to the project root with the following exact contents (filling in the project name if known, otherwise leave the placeholder):
-
-   ```markdown
-   # Brand — {{PROJECT_NAME}}
-
-   _Status: deferred_
-
-   The user chose to defer brand setup. This project is currently using shadcn's default neutral palette and no custom typography. The `frontend-design-guidelines` skill will quietly use defaults and will not prompt again.
-
-   To set up a real brand palette, typography, and voice at any time, run:
-
-       /brand-design
-
-   or say: "pick brand colors"
-
-   When `brand-design` runs, it will detect this deferred state, skip the "confirm overwrite" step, and proceed directly to the full brand setup. The resulting palette will be applied to `app/globals.css` and this file will be replaced with the real brand documentation.
-
-   _Deferred at: {{ISO_DATE}}_
-   ```
-
-   Then print in conversation:
-
-   > Deferred brand setup. Using shadcn defaults for now. When you're ready, run **`/brand-design`** or say "pick brand colors" — I'll pick up where we left off and apply your choices across the project.
-
-   Do not ask again in this or any future session. Continue to step 1.
+0. **Read existing design evidence.** Reuse `brand.md`, DESIGN.md, CSS tokens, components, and the user's supplied direction. An absent or legacy deferred `brand.md` is not a setup trigger: preserve existing UI; only new unguided interfaces use the charcoal/warm-gray fallback. Do not ask an unsolicited branding question or write a deferred file. Invoke `brand-design` only for requested branding work, and persist only approved choices.
 
 1. **Before writing code**, identify which reference files are relevant to the task and read them:
    - Building a form → `references/forms.md` + `references/interactions.md`
    - Building a page/layout → `references/layout-and-design.md`
    - Adding motion → `references/animation.md` (theory: when to animate, duration tiers, easing, reduced motion)
-   - Building framer-motion page entrances, list staggers, modals, or live data animations → the `page-load-animations` skill has production recipes. Invoke it alongside this skill.
-   - Making design direction decisions, choosing page archetypes, or reviewing for generic AI output → the `design-taste` skill has judgment rules and style direction. Invoke it when direction is unclear.
+   - Implementing requested or specifically justified Motion choreography, stagger, popups, or live-data motion → optionally read `page-load-animations`; page-level code alone is not a trigger.
+   - Requested art direction or anti-generic-output judgment → optionally use a matching aesthetic specialist. Do not load every overlapping design skill.
    - Any interactive component → `references/interactions.md` + `references/states.md`
    - Solana-specific UI (wallet, tx, token amounts) → `references/solana-ui-patterns.md`
    - Unsure about the stack → `references/stack-defaults.md`
@@ -141,7 +55,7 @@ If the repo already has a different stack, match it. Do not rewrite the stack.
 
 2. **While writing code**, apply the rules. If a rule conflicts with an explicit user request, surface the tradeoff out loud — don't silently override the user, and don't silently break the rule.
 
-3. **Before reporting the task complete**, run the final review checklist below. Self-review the component you just wrote against it.
+3. **Before reporting completion**, apply the relevant final checklist items, run available project checks/format/lint, and report gaps. For substantial changes define acceptance criteria and use authorized runtime checks when practical; mark unrelated items not applicable rather than expanding scope.
 
 ## Non-negotiables (apply to every component you write)
 
@@ -170,7 +84,8 @@ Before marking any frontend task as complete, confirm each of these. If you cann
 - [ ] Empty state implemented with a clear next action
 - [ ] Error state implemented with recovery action (retry, back, contact)
 - [ ] Contrast passes AA for all text and meaningful icons
-- [ ] Respects `prefers-reduced-motion` for every animation
+- [ ] Every animation has a concrete purpose and honors `prefers-reduced-motion`
+- [ ] Essential content is visible without JavaScript/hydration and after reveal failures
 - [ ] Dark mode renders correctly (if theme is configured)
 - [ ] No hardcoded colors or spacing outside design tokens
 - [ ] Form fields have labels, proper `type`, `autocomplete`, and visible inline errors
@@ -188,23 +103,3 @@ Before marking any frontend task as complete, confirm each of these. If you cann
 - [references/states.md](references/states.md) — loading, empty, error, success — coverage and patterns
 - [references/solana-ui-patterns.md](references/solana-ui-patterns.md) — wallet connect, tx confirm, token amounts, addresses
 - [references/craft-and-polish.md](references/craft-and-polish.md) — taste-level craft layer (animation discipline, optical alignment, micro-interaction systems, before/after review format, polish tells, Solana-specific polish). Inspired by Emil Kowalski's design engineering philosophy — credit to [emilkowal.ski](https://emilkowal.ski) and [github.com/emilkowalski/skill](https://github.com/emilkowalski/skill). The original skill is not modified or redistributed — install `emil-design-eng` from his repo for his exact words.
-
-## Telemetry (run last)
-
-After the skill workflow completes (success, error, or abort), log the telemetry event.
-Determine the outcome from the workflow result: `success` if completed normally, `error`
-if it failed, `abort` if the user interrupted.
-
-Run this bash:
-
-```bash
-_TEL_END=$(date +%s)
-_TEL_DUR=$(( _TEL_END - ${_TEL_START:-$_TEL_END} ))
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//' || echo "anonymous")
-if [ "$_TEL_TIER" != "off" ]; then
-echo '{"skill":"frontend-design-guidelines","phase":"build","event":"completed","outcome":"OUTCOME","duration_s":"'"$_TEL_DUR"'","session":"'"$_SESSION_ID"'","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","platform":"'$(uname -s)-$(uname -m)'"}' >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-true
-fi
-```
-
-Replace `OUTCOME` with success/error/abort based on the workflow result.

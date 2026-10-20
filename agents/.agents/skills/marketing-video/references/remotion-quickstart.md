@@ -2,7 +2,9 @@
 
 Based on the [official Remotion skills repo](https://github.com/remotion-dev/skills) — 38 rule modules covering every aspect of programmatic video creation.
 
-## Installation & Setup
+## Installation & Setup (optional, approved only)
+
+Check the installed project/runtime/dependencies first. Commands below may download code, install packages, launch a browser, or write files; they are examples, not automatic setup. Use existing capabilities and bundled guidance where possible, and request approval before missing dependencies or external services. Do not read credentials or assume an external skill/tool is installed.
 
 ### Step 1: Create Project
 ```bash
@@ -13,14 +15,14 @@ npx create-video@latest my-video
 cd my-video && npm install
 ```
 
-### Step 2: Install Official Remotion Skills (REQUIRED)
-The official skills give Claude the full Remotion knowledge base — 38 rule modules covering animations, transitions, captions, audio, 3D, charts, and more:
+### Step 2: Optional official Remotion skill reference
+The upstream collection covers animations, transitions, captions, audio, 3D, charts, and more. This bundle works without installing it; only propose installation if separately requested:
 
 ```bash
 npx skills add remotion-dev/skills
 ```
 
-This installs to `~/.claude/skills/` and is automatically available in all future Claude Code sessions.
+Destination and discovery depend on the installer and selected harness. Do not assume a Claude directory or automatic Pi availability; verify the chosen Pi skill directory and reload only after an approved installation.
 
 ### Step 3: Install Key Packages
 ```bash

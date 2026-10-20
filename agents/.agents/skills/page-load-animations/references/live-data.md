@@ -1,5 +1,8 @@
 # Live Data Motion
 
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
 Animate real-time changing values: rolling number digits, SVG chart morphs, donut reveals, and live data feeds. The key insight is that mount animations and update animations need completely different timing — dramatic for the first appearance, subtle for subsequent changes.
 
 > **Number formatting:** For decimal precision, zero-subscript, abbreviations, and `tabular-nums`, see the `number-formatting` skill. This file covers the animation of numbers, not their formatting.
@@ -39,17 +42,20 @@ AnimatedNumber (formatter + phase manager)
 The component goes through three phases: idle (waiting), rolling (mount animation), live (subsequent updates).
 
 ```tsx
-const [phase, setPhase] = useState<"idle" | "rolling" | "live">("idle");
+// Render the actual formatted value on the server and first paint.
+const [phase, setPhase] = useState<"live" | "rolling">("live");
 
-// Trigger mount roll after delay
+// Optional enhancement only; never replace readable digits with blank/zero strips.
+// Skip this effect entirely unless an initial roll was explicitly selected.
 useEffect(() => {
+  if (reduce) return;
   const timer = setTimeout(() => {
     requestAnimationFrame(() => {
       requestAnimationFrame(() => setPhase("rolling"));
     });
   }, Math.max(50, delay));
   return () => clearTimeout(timer);
-}, [delay]);
+}, [delay, reduce]);
 
 // Switch to live mode after mount completes
 useEffect(() => {
@@ -85,15 +91,14 @@ When a dashboard has several rolling numbers, stagger their mount animations:
 Colored segments are positioned statically. A white SVG mask circle animates `stroke-dasharray` from 0 to full circumference, creating a sweep reveal.
 
 ```tsx
-const maskDash = revealed
-  ? `${circumference} 0`
-  : `0 ${circumference}`;
+// Visible by default; optionally animate between already-readable data states.
+const maskDash = `${circumference} 0`;
 
 // Mask: bouncy sweep (1.3s)
-style={{ transition: "stroke-dasharray 1.3s cubic-bezier(0.34, 1.3, 0.64, 1)" }}
+style={{ transition: reduce ? "none" : "stroke-dasharray 1.3s cubic-bezier(0.34, 1.3, 0.64, 1)" }}
 
 // Segments: smooth update (0.6s)
-style={{ transition: "stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease" }}
+style={{ transition: reduce ? "none" : "stroke-dasharray 0.6s ease, stroke-dashoffset 0.6s ease" }}
 ```
 
 ## SVG Chart Morphing
@@ -103,13 +108,14 @@ Animate chart data transitions by interpolating point strings:
 ```tsx
 <motion.polyline
   animate={{ points: currentPoints }}
-  transition={{ duration: 0.6, ease: [0.33, 1, 0.68, 1] }}
+  initial={false}
+  transition={{ duration: reduce ? 0 : 0.6, ease: [0.33, 1, 0.68, 1] }}
 />
 ```
 
 ## Live Fluctuation Pattern
 
-For simulating realistic live data updates (dashboards, demo screens):
+For explicitly labeled demo/sample screens only, never presented as real balances or prices:
 
 ```tsx
 useEffect(() => {

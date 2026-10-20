@@ -23,7 +23,7 @@ pnpm dlx shadcn@latest init
 pnpm dlx shadcn@latest add button input label card dialog form sonner
 ```
 
-Always install components on demand. Do not try to add them all upfront.
+Check existing components and dependencies first. Only install a necessary component with permission; `npx` can download code. Do not add everything upfront.
 
 ## Design tokens — use these, not magic numbers
 

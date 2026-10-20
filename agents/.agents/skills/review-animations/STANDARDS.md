@@ -148,13 +148,19 @@ When a crossfade shows two overlapping states despite tuning easing/duration, ad
 
 ## Stagger
 
-Stagger group entrances; 30–80ms between items. Longer delays feel slow. Stagger is decorative — never block interaction while it plays.
+Optional stagger for a justified occasional group entrance: 30–80ms between items. Static/simultaneous rendering is not a defect. Never delay interaction or hide server/static content.
 
 ```css
-.item { opacity: 0; transform: translateY(8px); animation: fadeIn 300ms ease-out forwards; }
-.item:nth-child(2) { animation-delay: 50ms; }
-.item:nth-child(3) { animation-delay: 100ms; }
-@keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+.item { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .item { animation: fadeIn 300ms ease-out backwards; }
+  .item:nth-child(2) { animation-delay: 50ms; }
+  .item:nth-child(3) { animation-delay: 100ms; }
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 ```
 
 ## Accessibility
@@ -173,7 +179,7 @@ const reduce = useReducedMotion();
 const closedX = reduce ? 0 : '-100%';
 ```
 
-Reduced motion means fewer and gentler animations, not zero — keep transitions that aid comprehension, remove movement/position changes.
+Every animation must honor reduced motion. Static/instant feedback is valid; optional short opacity/color changes must aid comprehension without delaying content. Remove movement/position changes and verify visible no-JS/static defaults.
 
 ## Debugging (recommend in reviews when feel is uncertain)
 

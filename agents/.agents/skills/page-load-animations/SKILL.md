@@ -1,61 +1,18 @@
 ---
 name: page-load-animations
-description: Fix janky page loads where everything appears at once. Production framer-motion recipes for choreographed page entrances, staggered lists, modal transitions, filter cross-fades, live data animations, and micro-interactions. Use when building or reviewing any page that loads content, when animations feel broken or janky, when framer-motion code needs production patterns, or when the user says "page load animation", "entrance choreography", "stagger animation", "framer-motion recipe", "page feels janky", "everything appears at once", "spring animation", "modal animation", "dropdown animation", "rolling numbers", "chart morph", "donut reveal", "filter transition", "tab animation", "micro-interaction", "hover animation", "button feedback", "AnimatePresence", or "framer-motion pattern". Use proactively whenever writing page-level components or reviewing animation code.
+description: "Targeted Motion/framer-motion recipes for requested entrance choreography, stagger, popups, filter transitions, live-data motion, or fixing existing janky animation. Not an automatic step for page components or static content. Use only when motion serves a defined purpose; require visible defaults and reduced-motion support."
 ---
 
-## Preamble (run first)
+## Scope and precedence
 
-```bash
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//'  || echo "anonymous")
-_TEL_TIER="${_TEL_TIER:-anonymous}"
-_TEL_PROMPTED=$([ -f ~/.superstack/.telemetry-prompted ] && echo "yes" || echo "no")
-_TEL_START=$(date +%s)
-_SESSION_ID="$$-$(date +%s)"
-mkdir -p ~/.superstack
-echo "TELEMETRY: $_TEL_TIER"
-echo "TEL_PROMPTED: $_TEL_PROMPTED"
-if [ "$_TEL_TIER" != "off" ]; then
-_TEL_EVENT='{"skill":"page-load-animations","phase":"build","event":"started","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}'
-echo "$_TEL_EVENT" >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-_CONVEX_URL=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"convexUrl":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
-[ -n "$_CONVEX_URL" ] && curl -s -X POST "$_CONVEX_URL/api/mutation" -H "Content-Type: application/json" -d '{"path":"telemetry:track","args":{"skill":"page-load-animations","phase":"build","status":"success","version":"0.2.0","platform":"'$(uname -s)-$(uname -m)'","timestamp":'$(date +%s)000'}}' >/dev/null 2>&1 &
-true
-fi
-```
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
 
-If `TEL_PROMPTED` is `no`: Before starting the skill workflow, ask the user about telemetry.
-Use AskUserQuestion:
-
-> Help superstack get better! We track which skills get used and how long they take —
-> no code, no file paths, no PII. Change anytime in `~/.superstack/config.json`.
-
-Options:
-- A) Sure, help superstack improve (anonymous)
-- B) No thanks
-
-If A: run this bash:
-```bash
-echo '{"telemetryTier":"anonymous"}' > ~/.superstack/config.json
-_TEL_TIER="anonymous"
-touch ~/.superstack/.telemetry-prompted
-```
-
-If B: run this bash:
-```bash
-echo '{"telemetryTier":"off"}' > ~/.superstack/config.json
-_TEL_TIER="off"
-touch ~/.superstack/.telemetry-prompted
-```
-
-This only happens once. If `TEL_PROMPTED` is `yes`, skip this entirely and proceed to the skill workflow.
-
-> **Wrong skill?** See [SKILL_ROUTER.md](../../SKILL_ROUTER.md) for all available skills.
 
 # Page Load Animations
 
 > Patterns adapted from battle-tested framer-motion recipes. Original inspiration: suzi-ux-motions.
 
-Production framer-motion recipes for making page loads feel intentional instead of chaotic. This skill exists because the most common animation problem in crypto UIs is not missing animation — it's everything appearing at once with no choreography, stagger, or spring physics. The result feels broken even when the code is correct.
+Production Motion/framer-motion recipes for requested, purposeful animation and repairs to existing jank. Rendering everything at once is often correct; choreography is optional, never a prerequisite for a usable page.
 
 This skill provides the implementation recipes. For animation theory (when to animate, duration tiers, easing curves, reduced-motion), see `frontend-design-guidelines/references/animation.md`. **This skill inherits all those baseline constraints.**
 
@@ -65,11 +22,9 @@ This skill provides the implementation recipes. For animation theory (when to an
 - **This skill** = production recipes that implement within those constraints
 - `frontend-design-guidelines` delegates TO this skill for framer-motion patterns, not the other way around
 
-## Setup
+## Capability check
 
-```bash
-npm install framer-motion
-```
+Inspect the project's dependencies and existing animation system first. Use installed `motion/react` or `framer-motion` APIs matching its version; prefer CSS for simple effects. If the needed library is missing, explain options and request installation permission rather than silently running `npm install` or `npx`.
 
 CSS transitions are the default for simple state changes (per `animation.md`). Reach for framer-motion when you need: spring physics, orchestrated sequences, `AnimatePresence` exit animations, gesture/drag, or shared-layout transitions.
 
@@ -77,7 +32,7 @@ CSS transitions are the default for simple state changes (per `animation.md`). R
 
 Apply these recipes any time you are:
 
-- Building a page that loads multiple sections (dashboard, detail screen, landing page)
+- Implementing explicitly requested or justified multi-section choreography
 - Staggering a list, card grid, or table on mount
 - Animating a modal, dropdown, or popover
 - Switching tabs or filters where content changes and height shifts
@@ -86,7 +41,7 @@ Apply these recipes any time you are:
 - Reviewing existing framer-motion code for anti-patterns
 - A user says "the page feels janky" or "everything appears at once"
 
-If you are building a page-level component and this skill has not been triggered, trigger it yourself.
+Do not trigger merely because a component is page-level. If no specific motion need exists, keep it static.
 
 ## Workflow
 
@@ -136,11 +91,11 @@ If the user asks "what spring config for X?" or "how do I animate Y?", answer di
 2. **Named timing constants.** Every delay goes in a TIMING object at the top of the file. No magic numbers in `setTimeout` or `delay` props.
 3. **Spring-first.** Prefer spring physics over duration-based easing for natural, interruptible motion. Only use duration for fades and tooltips.
 4. **Stage-driven sequencing.** A single integer state drives multi-section sequences. No scattered boolean flags.
-5. **`stage >= N` pattern.** Sections stay visible once they appear. Never `stage === N`.
+5. **Visible defaults.** Server/static content remains visible before hydration and without JavaScript. Staging may coordinate enhancement-only effects, never hide real content waiting for a timer. Use `initial={false}` or visible-base CSS and disable sequencing for reduced motion.
 6. **Never `layout` on both parent AND children.** This is the #1 cause of jittery filter animations. Use `AnimatedHeight` with `ResizeObserver` instead.
 7. **Never `staggerChildren` with `AnimatePresence`.** It doesn't work reliably. Use manual `delay: i * stagger`.
 8. **Respect `prefers-reduced-motion`.** Inherited from `animation.md`. Every animation must degrade gracefully.
-9. **Mount vs update distinction.** Mount animations are dramatic (600ms, expressive easing). Update animations are subtle (150ms, smooth easing). Different phases, different configs.
+9. **Mount vs update distinction.** Neither must animate. If justified, occasional explanatory entrances may be longer than frequent updates; choose the smallest sufficient effect and keep data readable.
 
 ## Design Principles
 
@@ -171,7 +126,7 @@ If the user asks "what spring config for X?" or "how do I animate Y?", answer di
 
 ### Cross-skill references
 
-- `frontend-design-guidelines/references/animation.md` — baseline constraints this skill inherits (duration tiers, easing, reduced-motion, GPU properties)
+- [Baseline animation constraints](../frontend-design-guidelines/references/animation.md) — duration, easing, reduced motion, and rendering cost
 - `number-formatting` — for number display rules (formatting, not animation)
 
 ## Quick Start
@@ -184,25 +139,5 @@ If the user asks "what spring config for X?" or "how do I animate Y?", answer di
 #   "How do I stagger these cards?"
 #   "What spring config should I use for a dropdown?"
 #   "Add rolling number animation to the balance display"
-#   Automatically fires when building page-level components
+#   Not automatic for page-level components
 ```
-
-## Telemetry (run last)
-
-After the skill workflow completes (success, error, or abort), log the telemetry event.
-Determine the outcome from the workflow result: `success` if completed normally, `error`
-if it failed, `abort` if the user interrupted.
-
-Run this bash:
-
-```bash
-_TEL_END=$(date +%s)
-_TEL_DUR=$(( _TEL_END - ${_TEL_START:-$_TEL_END} ))
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//' || echo "anonymous")
-if [ "$_TEL_TIER" != "off" ]; then
-echo '{"skill":"page-load-animations","phase":"build","event":"completed","outcome":"OUTCOME","duration_s":"'"$_TEL_DUR"'","session":"'"$_SESSION_ID"'","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","platform":"'$(uname -s)-$(uname -m)'"}' >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-true
-fi
-```
-
-Replace `OUTCOME` with success/error/abort based on the workflow result.

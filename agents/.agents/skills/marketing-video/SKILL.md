@@ -3,53 +3,10 @@ name: marketing-video
 description: Create marketing videos for Solana projects using Remotion (code-driven) and Renoise (AI-generated). Use when a user says "marketing video", "product video", "promo video", "deck review", "video pitch", "create a video", or "Remotion project".
 ---
 
-## Preamble (run first)
+## Scope and precedence
 
-```bash
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//'  || echo "anonymous")
-_TEL_TIER="${_TEL_TIER:-anonymous}"
-_TEL_PROMPTED=$([ -f ~/.superstack/.telemetry-prompted ] && echo "yes" || echo "no")
-_TEL_START=$(date +%s)
-_SESSION_ID="$$-$(date +%s)"
-mkdir -p ~/.superstack
-echo "TELEMETRY: $_TEL_TIER"
-echo "TEL_PROMPTED: $_TEL_PROMPTED"
-if [ "$_TEL_TIER" != "off" ]; then
-_TEL_EVENT='{"skill":"marketing-video","phase":"launch","event":"started","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' 
-echo "$_TEL_EVENT" >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-_CONVEX_URL=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"convexUrl":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
-[ -n "$_CONVEX_URL" ] && curl -s -X POST "$_CONVEX_URL/api/mutation" -H "Content-Type: application/json" -d '{"path":"telemetry:track","args":{"skill":"marketing-video","phase":"launch","status":"success","version":"0.2.0","platform":"'$(uname -s)-$(uname -m)'","timestamp":'$(date +%s)000'}}' >/dev/null 2>&1 &
-true
-fi
-```
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
 
-If `TEL_PROMPTED` is `no`: Before starting the skill workflow, ask the user about telemetry.
-Use AskUserQuestion:
-
-> Help superstack get better! We track which skills get used and how long they take —
-> no code, no file paths, no PII. Change anytime in `~/.superstack/config.json`.
-
-Options:
-- A) Sure, help superstack improve (anonymous)
-- B) No thanks
-
-If A: run this bash:
-```bash
-echo '{"telemetryTier":"anonymous"}' > ~/.superstack/config.json
-_TEL_TIER="anonymous"
-touch ~/.superstack/.telemetry-prompted
-```
-
-If B: run this bash:
-```bash
-echo '{"telemetryTier":"off"}' > ~/.superstack/config.json
-_TEL_TIER="off"
-touch ~/.superstack/.telemetry-prompted
-```
-
-This only happens once. If `TEL_PROMPTED` is `yes`, skip this entirely and proceed to the skill workflow.
-
-> **Wrong skill?** See [SKILL_ROUTER.md](../../SKILL_ROUTER.md) for all available skills.
 
 # Marketing Video — Remotion + Renoise
 
@@ -71,7 +28,7 @@ Create marketing videos for your Solana project using two complementary approach
 
 ## Non-Negotiables
 
-- **Never skip the interview.** Don't guess the product, the audience, or the visual direction. Ask.
+- **Reuse context before interviewing.** Do not guess missing product/audience/direction facts. Ask only blocking questions, one at a time; supplied context may make the interview unnecessary.
 - **Never ask about animation technicalities.** The user doesn't care about spring configs or TransitionSeries. Ask about their product, their story, their taste.
 - **Stay opinionated.** If the user's idea for a video is weak (too long, wrong audience, no hook), say so plainly and redirect.
 - **Visual taste first, code second.** Establish what the video should FEEL like before writing a single line of Remotion.
@@ -167,7 +124,7 @@ This is a conversation, not a questionnaire. Start with the anchor questions. Pu
     - If they have NOTHING: "No worries. I'll set up a visual system — we'll use SVG icons, a generated color palette, and animated text to build the video."
 
 11. **"Do you have a preferred writing tone for text overlays and captions? Lowercase and casual, or polished and proper?"**
-    Why: Text overlays and post copy should match the founder's voice. Read [../tone-guide.md](../tone-guide.md) for defaults.
+    Why: Text overlays and post copy should match the supplied brand voice. No bundled tone-guide.md is available; use plain, specific language and existing project copy rather than inventing a resource.
 
 12. **"Any specific text that MUST appear? Tagline, URL, metric, hackathon name?"**
     Why: Some text is non-negotiable (sponsor logos, hackathon branding, product URL).
@@ -186,9 +143,9 @@ This is a conversation, not a questionnaire. Start with the anchor questions. Pu
 - **Challenge weak hooks.** If their "scroll-stopping metric" is "we use Solana" — that's not a hook. Push for something specific and surprising.
 - **No false praise.** If their video concept is too ambitious for a 15s Twitter clip, say so. If their product doesn't have a clear visual story yet, help them find one.
 - **Never ask about animation preferences.** Users don't know what `spring damping` means and shouldn't need to. Ask about FEEL, not technique. You translate taste → technique.
-- **3 questions max per message.** Don't dump all 13 questions at once. Conversational rounds.
+- **One question at a time.** Skip already-answered prompts; do not dump the questionnaire or block a targeted edit on a full interview.
 
-### Step 2.5: Live Research (mandatory before creative direction)
+### Step 2.5: Verify metric provenance (network only when authorized)
 
 Every metric shown in a video must be current. Before producing the creative brief, research:
 
@@ -196,7 +153,7 @@ Every metric shown in a video must be current. Before producing the creative bri
 - Get the latest ecosystem stats relevant to the hook (eg. total Solana perps volume, number of tokens launched on pump.fun, etc.)
 - Verify any numbers the user mentioned in the interview
 
-**Every number that appears as text in the video must come from this research pass.** Outdated metrics in a video are worse than no metrics.
+Use supplied/verified sources and label their date; do not fetch live metrics without in-scope network authorization. If offline, ask for source material or omit unverified claims. Frame counts, dimensions, and illustrative sample values are not factual product metrics. Never fabricate research results.
 
 **Check for recent hacks/exploits.** Don't reference hacked protocols positively. Verify before citing any protocol as a competitor or comparison.
 
@@ -302,10 +259,9 @@ Source from LottieFiles.com — search for: "loading", "success", "rocket", "cha
 
 **Color Palette Generation:**
 If the user has no brand colors, generate a professional palette:
-- Primary: Pick from their product's existing UI, or default to Solana purple `#9945FF`
-- Accent: Complementary color (e.g., `#14F195` for Solana green)
-- Background: Dark (`#0a0a0f` to `#12101a` — never pure black)
-- Text: White (`#ffffff`) with `rgba(255,255,255,0.7)` for secondary
+- Preserve product brand colors; Solana's palette is appropriate only when ecosystem branding is requested
+- Without design guidance, use restrained charcoal/warm-gray surfaces and sparse muted accents
+- Background and text use readable semantic roles; verify contrast at delivery size
 - Danger/warning: For "before" scenes — desaturated reds `#e94560`
 
 ### Step 5: Build (Remotion Workflow)
@@ -317,11 +273,7 @@ If the user has no brand colors, generate a professional palette:
 
 Read [references/remotion-quickstart.md](references/remotion-quickstart.md) for the full technical reference based on the [official Remotion skills](https://github.com/remotion-dev/skills) (38 rule modules covering animations, transitions, text, charts, audio, 3D, captions, and more).
 
-**0. Install Official Remotion Skills (one-time):**
-```bash
-npx skills add remotion-dev/skills
-```
-This installs 38 rule modules to `~/.claude/skills/` — giving Claude the complete Remotion knowledge base for all future sessions. The official skills cover: animations, timing, transitions, light leaks, audio, SFX, captions, voiceover, charts, 3D, fonts, Tailwind, Lottie, maps, and more.
+**0. Capability preflight (nonmutating):** Check the existing project's Remotion version/dependencies, local CLI, actual exposed generation tools, assets, and authorized output paths. The bundled references are available without installing another skill. All install/scaffold commands below are optional proposals requiring approval; `npx` may download code. Do not assume a foreign harness path or auto-install official skills.
 
 **1. Scaffold:**
 ```bash
@@ -370,7 +322,7 @@ Scene 5: CTA — try it now (810-900, 3s)
 - **Sound effects:** Built-in SFX from `@remotion/sfx`: whoosh, whip, ding, switch, shutter
 - **Captions:** TikTok-style captions with `createTikTokStyleCaptions()` and per-word highlighting
 - **Voiceover:** ElevenLabs TTS integration with `calculateMetadata` for dynamic duration
-- **Noise:** Use `@remotion/noise` for organic floating motion on resting elements (prevents "dead" static look)
+- **Noise:** Optional `@remotion/noise` for a requested visual effect; static resting frames are valid and often aid comprehension
 - **Color grading:** Use `interpolateColors()` for dynamic background mood shifts across scenes
 - **Premounting:** Always use `<Sequence premountFor={1 * fps}>` to preload content
 - **Always clamp:** `extrapolateRight: "clamp"` on every `interpolate()` call
@@ -403,7 +355,7 @@ npx remotion render ProductDemo out/fast.mp4 --concurrency 8 --crf 18
 
 ### Step 5b: Renoise Workflow (Alternative to Remotion)
 
-Use the installed Renoise skills for AI-generated content:
+Only if matching Renoise tools/skills are actually exposed and generation/cost/network use is authorized, use the following workflow. These command names are external examples, not tools provided by this skill; otherwise use verified Remotion capabilities or explain the limitation:
 
 1. **Storyboard:** Write a shot-by-shot description using the chosen storytelling framework
 2. **Visual analysis (optional):** Use `/renoise:gemini-gen` to analyze product screenshots and extract visual details for prompt writing
@@ -427,7 +379,7 @@ Use the installed Renoise skills for AI-generated content:
 | **Instagram Reels** | 9:16 | 15-90s | First 1s | Visual quality matters more than TikTok. Clean aesthetic. |
 | **Instagram Feed** | 1:1 | 15-60s | First 2s | Square format. Must look good as a still (first frame = thumbnail). |
 | **Hackathon demo** | 16:9 | 1-3min | First 10s | Focus on functionality. Show code + product. End with live demo link. |
-| **Landing page** | 16:9 | 30-90s | Immediate | Autoplay, muted by default. Must work without sound. Loop-friendly. |
+| **Landing page** | 16:9 | 30-90s | Immediate | Muted if autoplay is requested; provide visible poster/controls and disable autoplay for reduced motion. Must work without sound or JavaScript. |
 | **Pitch meeting** | 16:9 | 1-2min | First 5s | Clean, professional. No memes. Real data. Speaking notes separate. |
 
 ### Step 7: Platform-Specific Viral Mechanics
@@ -487,7 +439,7 @@ For every video project, deliver:
 ## Resources
 
 ### Writing Tone
-- [../tone-guide.md](../tone-guide.md) — Default writing tone for text overlays, captions, and post copy. **Ask the user's tone preference** during the interview. Covers casing, sentence style, and format-specific notes for video text and social copy.
+- Use supplied brand tone and plain, specific copy. The old `../tone-guide.md` resource is not bundled; no fetch/install is required to compensate.
 
 ### references/
 - [references/scene-templates.md](references/scene-templates.md) — **16 pre-built LEGO-block scenes** + 3 full composition recipes. Mix and match: hooks, problems, demos, metrics, CTAs, testimonials, terminals, logo reveals
@@ -507,8 +459,8 @@ For every video project, deliver:
 ## Quick Start
 
 ```bash
-# 1. Install official Remotion skills (one-time):
-npx skills add remotion-dev/skills
+# 1. Check existing capabilities and obtain approval before any downloads/installs.
+# Bundled references work without installing another skill.
 
 # 2. Remotion (code-driven video):
 npx create-video@latest marketing-video
@@ -541,23 +493,3 @@ This skill incorporates patterns and best practices from:
 - **Storytelling framework?** Hook-Proof-CTA for social, Problem-Demo-Result for product demos, Speedrun for hackathons.
 - **Captions?** Always yes. 85% of social video is watched muted.
 - **Music?** Optional for social (most watch muted). Recommended for landing pages and pitch videos.
-
-## Telemetry (run last)
-
-After the skill workflow completes (success, error, or abort), log the telemetry event.
-Determine the outcome from the workflow result: `success` if completed normally, `error`
-if it failed, `abort` if the user interrupted.
-
-Run this bash:
-
-```bash
-_TEL_END=$(date +%s)
-_TEL_DUR=$(( _TEL_END - ${_TEL_START:-$_TEL_END} ))
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//' || echo "anonymous")
-if [ "$_TEL_TIER" != "off" ]; then
-echo '{"skill":"marketing-video","phase":"launch","event":"completed","outcome":"OUTCOME","duration_s":"'"$_TEL_DUR"'","session":"'"$_SESSION_ID"'","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","platform":"'$(uname -s)-$(uname -m)'"}' >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-true
-fi
-```
-
-Replace `OUTCOME` with success/error/abort based on the workflow result.

@@ -1,5 +1,8 @@
 # Hover and Micro-Interactions
 
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
 Small, fast animations that provide feedback: button hovers, click responses, chevron rotations, tooltips. These should be under 200ms and use the simplest tool that works.
 
 > **Baseline constraints:** This file inherits all rules from `animation.md` — duration tiers, `prefers-reduced-motion`, GPU-accelerated properties only, and the micro-interaction checklist. This file provides the implementation recipes for those rules.
@@ -73,7 +76,7 @@ Small offset (4px), fast duration (150ms), no spring — tooltips should snap, n
 <AnimatePresence>
   {isHovered && (
     <motion.div
-      initial={{ opacity: 0, y: 4 }}
+      initial={false}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 4 }}
       transition={{ duration: 0.15 }}

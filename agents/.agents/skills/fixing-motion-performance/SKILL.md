@@ -3,6 +3,11 @@ name: fixing-motion-performance
 description: Audit and fix animation performance issues including layout thrashing, compositor properties, scroll-linked motion, and blur effects. Use when animations stutter, transitions jank, or reviewing CSS/JS animation performance.
 ---
 
+## Scope and precedence
+
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
+
+
 # fixing-motion-performance
 
 Fix animation performance issues.
@@ -65,7 +70,7 @@ Reference these guidelines when:
 - use JS-driven animation only when interaction requires it
 - paint or layout animation is acceptable only on small, isolated surfaces
 - one-shot effects are acceptable more often than continuous motion
-- prefer downgrading technique over removing motion entirely
+- remove motion with no concrete purpose; otherwise choose the cheapest effective technique and honor reduced motion
 
 ### 3. measurement (high)
 

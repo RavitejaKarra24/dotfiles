@@ -308,6 +308,8 @@ SEEDED_CONFIGS=(
     "seeds/codex/config.toml:codex/.codex/config.toml"
     "seeds/zed/settings.json:zed/.config/zed/settings.json"
     "seeds/pi/settings.json:pi/.pi/agent/settings.json"
+    "seeds/pi/mcp.json:pi/.pi/agent/mcp.json"
+    "seeds/pi/spark.json:pi/.pi/agent/spark.json"
 )
 
 seed_local_configs() {
@@ -529,12 +531,20 @@ setup_pi_agent() {
     (cd "$install_dir" && npm ci --no-fund --no-audit)
     success "pi agent dependencies installed"
 
+    # This extension has its own locked, newer Pi SDK; keep it isolated from
+    # the existing extension workspace rather than upgrading every extension.
+    local accounts_dir="$install_dir/extensions/codex-accounts"
+    if [ -f "$accounts_dir/package-lock.json" ]; then
+        info "Installing locked Codex account-pool dependencies ..."
+        (cd "$accounts_dir" && npm ci --ignore-scripts --no-fund --no-audit)
+    fi
+
     link_pi_shared_skills
     install_pi_skill_deps
 
     if [ ! -f "$agent_dir/.env" ] && [ -f "$agent_dir/.env.example" ]; then
         cp "$agent_dir/.env.example" "$agent_dir/.env"
-        warn "Created ~/.pi/agent/.env — set FIRECRAWL_API_KEY if you use firecrawl tools"
+        warn "Created ~/.pi/agent/.env — set EXA_API_KEY if you use Exa tools"
     fi
 }
 
@@ -561,8 +571,8 @@ export XAI_API_KEY=""
 export GEMINI_API_KEY=""
 export OPENAI_API_KEY=""
 export KAMAL_REGISTRY_PASSWORD=""
-# Optional: also used by some tools; pi firecrawl uses ~/.pi/agent/.env
-export FIRECRAWL_API_KEY=""
+# Optional: Pi Exa tools also read ~/.pi/agent/.env
+export EXA_API_KEY=""
 SECRETS_EOF
         chmod 600 "$HOME/.zshrc.secrets"
         warn "Edit ~/.zshrc.secrets and add your API keys"
@@ -685,7 +695,7 @@ main() {
     echo "Next steps:"
     echo "  1. Restart your terminal (or run: source ~/.zshrc)"
     echo "  2. Edit ~/.zshrc.secrets with your API keys"
-    echo "  3. Optional: set FIRECRAWL_API_KEY in ~/.pi/agent/.env for pi firecrawl tools"
+    echo "  3. Optional: set EXA_API_KEY in ~/.pi/agent/.env for pi Exa tools"
     echo "  4. In tmux, press prefix + I to install tmux plugins"
     echo "  5. In vim, run :PlugInstall to install vim plugins"
     echo "  6. Open Neovim to let lazy.nvim sync plugins"

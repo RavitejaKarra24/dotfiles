@@ -1,7 +1,12 @@
 ---
 name: minimalist-ui
-description: Clean editorial-style interfaces. Warm monochrome palette, typographic contrast, flat bento grids, muted pastels. No gradients, no heavy shadows.
+description: "Optional editorial-minimalist visual preset: warm monochrome, typographic contrast, flat layouts, and muted pastels. Use when this aesthetic is requested or clearly matches the brief; preserve existing brand and user requirements."
 ---
+
+## Scope and precedence
+
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
+
 
 # Protocol: Premium Utilitarian Minimalism UI Architect
 
@@ -9,14 +14,14 @@ description: Clean editorial-style interfaces. Warm monochrome palette, typograp
 Name: Premium Utilitarian Minimalism & Editorial UI
 Description: An advanced frontend engineering directive for generating highly refined, ultra-minimalist, "document-style" web interfaces analogous to top-tier workspace platforms. This protocol strictly enforces a high-contrast warm monochrome palette, bespoke typographic hierarchies, meticulous structural macro-whitespace, bento-grid layouts, and an ultra-flat component architecture with deliberate muted pastel accents. It actively rejects standard generic SaaS design trends.
 
-## 2. Absolute Negative Constraints (Banned Elements)
-The AI must strictly avoid the following generic web development defaults:
-- DO NOT use the "Inter", "Roboto", or "Open Sans" typefaces.
-- DO NOT use generic, thin-line icon libraries like "Lucide", "Feather", or standard "Heroicons".
+## 2. Contextual minimalist preferences
+Apply these only within the selected editorial-minimalist preset, not as universal bans:
+- Keep existing brand fonts, including Inter, Roboto, or Open Sans. When choosing new type, consider the editorial pairings below and verify availability/licensing.
+- Keep a coherent existing icon family (including Lucide, Feather, or Heroicons); use alternatives below only when available and appropriate.
 - DO NOT use Tailwind's default heavy drop shadows (e.g., `shadow-md`, `shadow-lg`, `shadow-xl`). Shadows must be practically non-existent or heavily customized to be ultra-diffuse and low opacity (< 0.05).
 - DO NOT use primary colored backgrounds for large elements or sections (e.g., no bright blue, green, or red hero sections).
-- DO NOT use gradients, neon colors, or 3D glassmorphism (beyond subtle navbar blurs).
-- DO NOT use `rounded-full` (pill shapes) for large containers, cards, or primary buttons.
+- Prefer flat, quiet surfaces for this preset. Gradients, neon, and glass are valid for other briefs or existing brand systems, not default decoration here.
+- Prefer modest radii for large containers and buttons in this preset; pill buttons remain valid when the brand or interaction calls for them.
 - DO NOT use emojis anywhere in code, markup, text content, headings, or alt text. Replace with proper icons or clean SVG primitives.
 - DO NOT use generic placeholder names like "John Doe", "Acme Corp", or "Lorem Ipsum". Use realistic, contextual content.
 - DO NOT use AI copywriting clichés: "Elevate", "Seamless", "Unleash", "Next-Gen", "Game-changer", "Delve". Write plain, specific language.
@@ -42,8 +47,8 @@ Color is a scarce resource, utilized only for semantic meaning or subtle accents
 ## 5. Component Specifications
 - Bento Box Feature Grids:
   - Utilize asymmetrical CSS Grid layouts.
-  - Cards must have exactly `border: 1px solid #EAEAEA`.
-  - Border-radius must be crisp: `8px` or `12px` maximum.
+  - Example light-preset border: `1px solid #EAEAEA`; map to actual theme tokens and contrast needs rather than requiring this literal color.
+  - Example crisp radius: `8px` or `12px`; existing brand geometry takes precedence.
   - Internal padding must be generous (e.g., `24px` to `40px`).
 - Primary Call-To-Action (Buttons):
   - Solid background `#111111`, text `#FFFFFF`. 
@@ -63,15 +68,15 @@ Color is a scarce resource, utilized only for semantic meaning or subtle accents
 ## 6. Iconography & Imagery Directives
 - System Icons: Use "Phosphor Icons (Bold or Fill weights)" or "Radix UI Icons" for a technical, slightly thicker-stroke aesthetic. Standardize stroke width across all icons.
 - Illustrations: Monochromatic, rough continuous-line ink sketches on a white background, featuring a single offset geometric shape filled with a muted pastel color.
-- Photography: Use high-quality, desaturated images with a warm tone. Apply subtle overlays (`opacity: 0.04` warm grain) to blend photos into the monochrome palette. Never use oversaturated stock photos. Use reliable placeholders like `https://picsum.photos/seed/{context}/1200/800` when real assets are unavailable.
-- Hero & Section Backgrounds: Sections should not feel empty and flat. Use subtle full-width background imagery at very low opacity, soft radial light spots (`radial-gradient` with warm tones at `opacity: 0.03`), or minimal geometric line patterns to add depth without breaking the clean aesthetic.
+- Photography: Use high-quality, desaturated images with a warm tone. Apply subtle overlays (`opacity: 0.04` warm grain) to blend photos into the monochrome palette. Never use oversaturated stock photos. Use provided/local assets or clearly labeled placeholder slots when real assets are unavailable; external image requests require authorization, and URLs are not proof of usable assets.
+- Hero & Section Backgrounds: Flat backgrounds are valid for this preset. Add provided imagery or restrained texture only when it supports the composition; no mandatory radial gradients or ambient blobs.
 
 ## 7. Subtle Motion & Micro-Animations
 Motion should feel invisible — present but never distracting. The goal is quiet sophistication, not spectacle.
-- Scroll Entry: Elements fade in gently as they enter the viewport. Use `translateY(12px)` + `opacity: 0` resolving over `600ms` with `cubic-bezier(0.16, 1, 0.3, 1)`. Use `IntersectionObserver`, never `window.addEventListener('scroll')`.
-- Hover States: Cards lift with an ultra-subtle shadow shift (`box-shadow` transitioning from `0 0 0` to `0 2px 8px rgba(0,0,0,0.04)` over `200ms`). Buttons respond with `scale(0.98)` on `:active`.
-- Staggered Reveals: Lists and grid items enter with a cascade delay (`animation-delay: calc(var(--index) * 80ms)`). Never mount everything at once.
-- Background Ambient Motion: Optional. A single, very slow-moving radial gradient blob (`animation-duration: 20s+`, `opacity: 0.02-0.04`) drifting behind hero sections. Must be applied to a `position: fixed; pointer-events: none` layer. Never on scrolling containers.
+- Scroll Entry: Optional, only for a requested narrative or hierarchy need. Keep visible static/server defaults; never hide content pending an observer. Use a small transform/opacity enhancement rather than a blanket reveal.
+- Hover States: Small transform feedback may help buttons; gate hover motion to fine pointers. Avoid animating card shadows by default.
+- Staggered Reveals: Optional for occasional meaningful sequences; simultaneous rendering is valid and often preferable. Never delay access or interaction.
+- Reduced Motion: Every animation must honor `prefers-reduced-motion`, with static/instant alternatives and no decorative loops. Do not add ambient motion by default.
 - Performance: Animate exclusively via `transform` and `opacity`. No layout-triggering properties (`top`, `left`, `width`, `height`). Use `will-change: transform` sparingly and only on actively animating elements.
 
 ## 8. Execution Protocol
@@ -79,7 +84,7 @@ When tasked with writing frontend code (HTML, React, Tailwind, Vue) or designing
 1. Establish the macro-whitespace first. Use massive vertical padding between sections (e.g., `py-24` or `py-32` in Tailwind).
 2. Constrain the main typography content width to `max-w-4xl` or `max-w-5xl`.
 3. Apply the custom typographic hierarchy and monochromatic color variables immediately.
-4. Ensure every card, divider, and border adheres strictly to the `1px solid #EAEAEA` rule.
-5. Add scroll-entry animations to all major content blocks.
-6. Ensure sections have visual depth through imagery, ambient gradients, or subtle textures — no empty flat backgrounds.
+4. Use consistent border/radius tokens adapted to the theme; the light preset is illustrative.
+5. Add only purposeful or requested motion; verify visible no-JS defaults and reduced motion.
+6. Keep backgrounds flat unless imagery or texture has a concrete compositional role.
 7. Provide code that reflects this high-end, uncluttered, editorial aesthetic natively without requiring manual adjustments.

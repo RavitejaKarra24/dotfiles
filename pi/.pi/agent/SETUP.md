@@ -7,17 +7,15 @@ cd ~/.pi/agent
 npm install
 ```
 
-## Firecrawl
+## Exa
 
-The search, scrape, and crawl tools require a Firecrawl API key. Follow [Firecrawl's Node.js getting-started guide](https://docs.firecrawl.dev/quickstarts/nodejs) to create one, then copy the example environment file:
+The `exa-search` extension provides `search`, `scrape` (one page), and `get_contents` (a batch of known URLs) using [Exa](https://exa.ai/docs).
 
-```sh
-cp ~/.pi/agent/.env.example ~/.pi/agent/.env
-```
+Export `EXA_API_KEY` in the shell before launching Pi. The extension also supports `EXA_API_KEY` in the machine-local `~/.pi/agent/.env` file, with the process environment taking precedence. Never commit the key. If the key was exported after Pi started, restart Pi from that shell; otherwise `/reload` is sufficient.
 
-Replace the placeholder in `~/.pi/agent/.env` with your API key.
+Search supports domain/date filters, news and other categories, and optional page text. For multiple pages on one website, use `search` with `includeDomains`, then `get_contents`. This is not exhaustive full-site crawling; there is no `crawl` tool or image search. Use browser automation when pages require interaction or JavaScript rendering.
 
-NOTE: if you are an agent, at this step ask the user if they want to use firecrawl, if they do give them the instructions, if not remove the firecrawl extension in their pi setup
+To disable this integration, exclude `extensions/exa-search/index.ts` in Pi's extension settings.
 
 ## fd and rg tools
 

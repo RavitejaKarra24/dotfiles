@@ -13,6 +13,8 @@ zsh/.zshrc.secrets
 # the Codex allowlist further down.)
 zed/.config/zed/settings.json
 pi/.pi/agent/settings.json
+pi/.pi/agent/mcp.json
+pi/.pi/agent/spark.json
 
 # Application state/cache (not config)
 calcure/.config/calcure/events.csv
@@ -49,8 +51,12 @@ btop/.config/btop/btop.log
 spotify-player/.config/spotify-player/cache/
 spotify-player/.config/spotify-player/.spotify_token_cache*
 
-# Node modules (if any sneak in)
-node_modules/
+# Dependencies (directories or local validation symlinks)
+node_modules
+
+# Python check artifacts
+__pycache__/
+*.pyc
 
 # Codex — track only durable config; never auth or runtime state
 codex/.codex/*
@@ -65,6 +71,10 @@ codex/.codex/rules/*
 codex/.codex/skills/*
 !codex/.codex/skills/skill-router/
 !codex/.codex/skills/skill-router/**
+!codex/.codex/skills/caveman/
+!codex/.codex/skills/caveman/**
+!codex/.codex/skills/i-have-adhd/
+!codex/.codex/skills/i-have-adhd/**
 
 # pi coding agent — runtime / secrets (never commit)
 pi/.pi/agent/.env
@@ -76,6 +86,13 @@ pi/.pi/agent/workflows/
 pi/.pi/agent/bin/
 pi/.pi/agent/node_modules/
 pi/.pi/agent/npm/
+pi/.pi/agent/install/
+pi/.pi/agent/performance/
+pi/.pi/agent/checkpoints/
+pi/.pi/agent/codex-accounts-backups/
+pi/.pi/agent/codex-accounts-state.json
+pi/.pi/agent/mcp-auth.json
+pi/.pi/agent/mcp.json.*
 # skill package installs (any depth under pi skills)
 pi/.pi/agent/skills/**/node_modules/
 

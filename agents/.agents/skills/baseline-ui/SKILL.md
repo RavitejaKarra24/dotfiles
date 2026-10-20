@@ -1,7 +1,12 @@
 ---
 name: baseline-ui
-description: Quickly deslop UI code by fixing spacing, hierarchy, typography, and small layout issues. Use when the interface needs a fast cleanup or polish pass.
+description: "Targeted UI cleanup for spacing, hierarchy, typography, and small layout issues. Use for a quick cleanup or polish pass, not as a second universal engineering baseline."
 ---
+
+## Scope and precedence
+
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
+
 
 # Baseline UI
 
@@ -20,10 +25,9 @@ Enforces an opinionated UI baseline to prevent AI-generated interface slop.
 
 ## Stack
 
-- MUST use Tailwind CSS defaults unless custom values already exist or are explicitly requested
-- MUST use `motion/react` (formerly `framer-motion`) when JavaScript animation is required
-- SHOULD use `tw-animate-css` for entrance and micro-animations in Tailwind CSS
-- MUST use `cn` utility (`clsx` + `tailwind-merge`) for class logic
+- Match the project's styling and class-composition conventions; Tailwind defaults are an option for a new Tailwind project
+- Reuse installed animation libraries when needed; `motion/react` is an option, not a required migration
+- Use `tw-animate-css` or `cn` only when already available or approved; do not silently install dependencies
 
 ## Components
 
@@ -45,14 +49,15 @@ Enforces an opinionated UI baseline to prevent AI-generated interface slop.
 
 ## Animation
 
-- NEVER add animation unless it is explicitly requested
+- Add animation only when requested or when it serves a concrete interaction purpose; still content is the default
+- MUST keep essential content visible without JavaScript or reveal effects
 - MUST animate only compositor props (`transform`, `opacity`)
 - NEVER animate layout properties (`width`, `height`, `top`, `left`, `margin`, `padding`)
 - SHOULD avoid animating paint properties (`background`, `color`) except for small, local UI (text, icons)
 - SHOULD use `ease-out` on entrance
 - NEVER exceed `200ms` for interaction feedback
 - MUST pause looping animations when off-screen
-- SHOULD respect `prefers-reduced-motion`
+- MUST honor `prefers-reduced-motion` for every animation; static/instant feedback is valid
 - NEVER introduce custom easing curves unless explicitly requested
 - SHOULD avoid animating large images or full-screen surfaces
 
@@ -61,7 +66,7 @@ Enforces an opinionated UI baseline to prevent AI-generated interface slop.
 - MUST use `text-balance` for headings and `text-pretty` for body/paragraphs
 - MUST use `tabular-nums` for data
 - SHOULD use `truncate` or `line-clamp` for dense UI
-- NEVER modify `letter-spacing` (`tracking-*`) unless explicitly requested
+- Preserve established tracking; adjust only for a verified typography issue or matching design direction
 
 ## Layout
 
@@ -76,8 +81,7 @@ Enforces an opinionated UI baseline to prevent AI-generated interface slop.
 
 ## Design
 
-- NEVER use gradients unless explicitly requested
-- NEVER use purple or multicolor gradients
+- Prefer restrained surfaces for this cleanup preset; gradients, purple, or multicolor treatments remain valid when supported by the brief or existing brand
 - NEVER use glow effects as primary affordances
 - SHOULD use Tailwind CSS default shadow scale unless explicitly requested
 - MUST give empty states one clear next action

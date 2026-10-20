@@ -1,6 +1,9 @@
 # Page Choreography
 
-Orchestrate full-page entrance sequences where multiple sections cascade in with spring physics, driven by a single `stage` state. This is the primary pattern for fixing "everything appears at once" page loads.
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
+Orchestrate full-page entrance sequences where multiple sections cascade in with spring physics, driven by a single `stage` state. Use only for requested, purposeful sequencing; rendering content simultaneously is not a defect.
 
 ## When to Use
 
@@ -26,7 +29,7 @@ Every choreographed page starts with this at the top of the file. Plan the full 
  * Static shell (nav, sidebar) never re-animates.
  * Only page content cascades in on navigation / refresh.
  *
- *    0ms   blank — page content not yet visible
+ *    0ms   all content visible and usable; enhancement only
  *  100ms   header fades in + slides down
  *  350ms   main chart fades in from left
  *  500ms   sidebar widget fades in from right
@@ -94,9 +97,11 @@ Direction guidelines:
 ### 4. Stage State + Timer Cascade
 
 ```tsx
+const reduce = useReducedMotion() !== false;
 const [stage, setStage] = useState(0);
 
 useEffect(() => {
+  if (reduce) return;
   const timers: ReturnType<typeof setTimeout>[] = [];
 
   timers.push(setTimeout(() => setStage(1), TIMING.header));
@@ -106,7 +111,7 @@ useEffect(() => {
   timers.push(setTimeout(() => setStage(5), TIMING.cards));
 
   return () => timers.forEach(clearTimeout);
-}, []);
+}, [reduce]);
 ```
 
 Rules:
@@ -118,12 +123,12 @@ Rules:
 
 ```tsx
 <motion.div
-  initial={{ opacity: 0, y: HEADER.offsetY }}
+  initial={false}
   animate={{
-    opacity: stage >= 1 ? 1 : 0,
-    y:       stage >= 1 ? 0 : HEADER.offsetY,
+    opacity: 1,
+    y: reduce || stage >= 1 ? 0 : HEADER.offsetY,
   }}
-  transition={HEADER.spring}
+  transition={reduce ? { duration: 0 } : HEADER.spring}
 >
   <HeaderComponent />
 </motion.div>
@@ -136,7 +141,7 @@ Key pattern: `stage >= N` (not `stage === N`) — once a section appears, it sta
 When a section contains its own staggered children (like a card grid), pass the stage as a prop:
 
 ```tsx
-<ChildSection loadStage={stage >= 5 ? 1 : 0} />
+<ChildSection loadStage={reduce || stage >= 5 ? 1 : 0} />
 ```
 
 The child component uses `loadStage` to trigger its own stagger sequence. See [list-stagger.md](list-stagger.md) for the stagger pattern.

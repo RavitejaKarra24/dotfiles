@@ -189,6 +189,62 @@ exit "$FAILURES"
         self.assertEqual((self.home / ".other").read_text(), "original other\n")
         self.assertFalse((self.fixture / "backup").exists())
 
+    def test_pi_setup_installs_account_pool_from_separate_lockfile(self):
+        package = self.write("pi/.pi/agent/package.json", "{}\n")
+        self.write("pi/.pi/agent/extensions/codex-accounts/package-lock.json", "{}\n")
+        agent = self.home / ".pi/agent"
+        agent.mkdir(parents=True)
+        (agent / "package.json").symlink_to(package)
+        result = self.run_function("install.sh", r'''
+HOME="$TEST_TARGET"
+npm() { printf '%s|%s\n' "$PWD" "$*" >> "$TEST_TARGET/npm-calls"; }
+link_pi_shared_skills() { :; }
+install_pi_skill_deps() { :; }
+setup_pi_agent
+''')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = (self.home / "npm-calls").read_text().splitlines()
+        root = package.parent.resolve()
+        self.assertEqual(calls, [
+            f"{root}|ci --no-fund --no-audit",
+            f"{root}/extensions/codex-accounts|ci --ignore-scripts --no-fund --no-audit",
+        ])
+
+    def test_pi_seeds_preserve_existing_machine_settings(self):
+        for name in ("settings.json", "mcp.json", "spark.json"):
+            self.write(f"seeds/pi/{name}", (ROOT / "seeds/pi" / name).read_text())
+        existing = self.write("pi/.pi/agent/settings.json", '{"local": true}\n')
+        result = self.run_function("install.sh", "seed_local_configs")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(existing.read_text(), '{"local": true}\n')
+        for name in ("mcp.json", "spark.json"):
+            self.assertEqual(
+                (self.repo / "pi/.pi/agent" / name).read_bytes(),
+                (ROOT / "seeds/pi" / name).read_bytes(),
+            )
+
+    @unittest.skipUnless(shutil.which("stow"), "Stow is unavailable")
+    def test_pi_stow_excludes_new_runtime_state_and_checker(self):
+        self.write("pi/.stow-local-ignore", (ROOT / "pi/.stow-local-ignore").read_text())
+        self.write("pi/.pi/agent/extensions/example/index.ts", "export default {};\n")
+        private = (
+            "install/releases/payload.js", "performance/metadata-private.jsonl",
+            "checkpoints/private.md", "codex-accounts-backups/auth.json",
+            "codex-accounts-state.json", "mcp-auth.json", "mcp.json.rea.backup",
+        )
+        for name in private:
+            self.write(f"pi/.pi/agent/{name}", "private fixture\n")
+        self.write("pi/scripts/check-pi-host.mjs", "// repository-only checker\n")
+        result = subprocess.run(
+            ["stow", "--no-folding", "-d", str(self.repo), "-t", str(self.home), "pi"],
+            text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.home / ".pi/agent/extensions/example/index.ts").is_symlink())
+        for name in private:
+            self.assertFalse((self.home / ".pi/agent" / name).exists())
+        self.assertFalse((self.home / "scripts").exists())
+
     def test_shared_skills_preserve_local_overrides(self):
         shared = self.home / ".agents/skills"
         local = self.home / ".pi/agent/skills"

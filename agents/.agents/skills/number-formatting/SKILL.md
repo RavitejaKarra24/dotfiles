@@ -1,55 +1,12 @@
 ---
 name: number-formatting
-description: Apply consistent number formatting across crypto/Solana UIs. Use when the user says "format numbers", "number display", "token amounts", "price formatting", "zero subscript", "abbreviate numbers", "format currency", "format percent", "how should I display this number", "number formatting spec", or when generating any UI component that displays prices, balances, percentages, ratios, or token amounts. Use proactively whenever writing frontend code that renders numeric values — do not wait to be asked.
+description: "Consistent crypto/Solana number display for requested price, balance, token, currency, percentage, or precision work and targeted numeric-display reviews. Use where these domain rules apply, not automatically for every frontend component containing a number."
 ---
 
-## Preamble (run first)
+## Scope and precedence
 
-```bash
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//'  || echo "anonymous")
-_TEL_TIER="${_TEL_TIER:-anonymous}"
-_TEL_PROMPTED=$([ -f ~/.superstack/.telemetry-prompted ] && echo "yes" || echo "no")
-_TEL_START=$(date +%s)
-_SESSION_ID="$$-$(date +%s)"
-mkdir -p ~/.superstack
-echo "TELEMETRY: $_TEL_TIER"
-echo "TEL_PROMPTED: $_TEL_PROMPTED"
-if [ "$_TEL_TIER" != "off" ]; then
-_TEL_EVENT='{"skill":"number-formatting","phase":"build","event":"started","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}'
-echo "$_TEL_EVENT" >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-_CONVEX_URL=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"convexUrl":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
-[ -n "$_CONVEX_URL" ] && curl -s -X POST "$_CONVEX_URL/api/mutation" -H "Content-Type: application/json" -d '{"path":"telemetry:track","args":{"skill":"number-formatting","phase":"build","status":"success","version":"0.2.0","platform":"'$(uname -s)-$(uname -m)'","timestamp":'$(date +%s)000'}}' >/dev/null 2>&1 &
-true
-fi
-```
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
 
-If `TEL_PROMPTED` is `no`: Before starting the skill workflow, ask the user about telemetry.
-Use AskUserQuestion:
-
-> Help superstack get better! We track which skills get used and how long they take —
-> no code, no file paths, no PII. Change anytime in `~/.superstack/config.json`.
-
-Options:
-- A) Sure, help superstack improve (anonymous)
-- B) No thanks
-
-If A: run this bash:
-```bash
-echo '{"telemetryTier":"anonymous"}' > ~/.superstack/config.json
-_TEL_TIER="anonymous"
-touch ~/.superstack/.telemetry-prompted
-```
-
-If B: run this bash:
-```bash
-echo '{"telemetryTier":"off"}' > ~/.superstack/config.json
-_TEL_TIER="off"
-touch ~/.superstack/.telemetry-prompted
-```
-
-This only happens once. If `TEL_PROMPTED` is `yes`, skip this entirely and proceed to the skill workflow.
-
-> **Wrong skill?** See [SKILL_ROUTER.md](../../SKILL_ROUTER.md) for all available skills.
 
 # Number Formatting
 
@@ -67,7 +24,7 @@ Apply these rules any time you are:
 - A user asks "how should I format this number", "why does this look weird", or "the numbers are jittering"
 - Implementing copy/export functionality for displayed numbers
 
-If you are generating frontend code that displays numbers and this skill has *not* been triggered, trigger it yourself. Do not wait for the user to ask. Every number in a crypto UI is a trust signal.
+Load this spec for concrete crypto/Solana precision and numeric-display work. Do not trigger on an unrelated component merely because a count appears; preserve project/domain formatting requirements.
 
 ## Non-Negotiables
 
@@ -145,7 +102,7 @@ null/invalid/inf? -> "--"
 
 ## Integration with Other Skills
 
-This skill is a dependency for any UI work. It pairs with:
+This is an optional specialist for numeric-display work, paired only when relevant with:
 
 - **`frontend-design-guidelines`** — the design guidelines skill references `font-mono tabular-nums` and token amounts but defers the full number formatting logic to this skill. When both fire, this skill is authoritative for number display rules.
 - **`solana-ui-patterns`** (reference in frontend-design-guidelines) — covers wallet connect, transaction dialogs, and balance displays. This skill supersedes the basic "token amounts" section in that reference with the full spec.
@@ -200,7 +157,7 @@ detailed threshold: $0.0001, clamp 0-12
 #   "review number formatting in my app"
 #   "the numbers look wrong / are jittering"
 #   "implement the number formatting spec"
-#   Automatically fires when writing any component that displays numeric values
+#   Scoped to matching crypto/numeric-display needs, not every component
 ```
 
 ## Decision Points
@@ -209,23 +166,3 @@ detailed threshold: $0.0001, clamp 0-12
 - **Compact or detailed?** Compact for tables, cards, watchlists, and anywhere space is tight. Detailed for confirmation screens, order entry, and detail views where precision matters.
 - **Dynamic decimals for token_amount:** always needs `tokenPriceUsd`. If you don't have the price, you can't compute the right number of decimals — fetch it or fall back to a sensible default (4 decimals) and flag it as approximate.
 - **Zero-subscript rendering:** uses Unicode subscript digits (₀₁₂₃₄₅₆₇₈₉). Verify your font renders them — most modern system fonts and Google Fonts do. If your font doesn't, fall back to `<sub>` tags.
-
-## Telemetry (run last)
-
-After the skill workflow completes (success, error, or abort), log the telemetry event.
-Determine the outcome from the workflow result: `success` if completed normally, `error`
-if it failed, `abort` if the user interrupted.
-
-Run this bash:
-
-```bash
-_TEL_END=$(date +%s)
-_TEL_DUR=$(( _TEL_END - ${_TEL_START:-$_TEL_END} ))
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//' || echo "anonymous")
-if [ "$_TEL_TIER" != "off" ]; then
-echo '{"skill":"number-formatting","phase":"build","event":"completed","outcome":"OUTCOME","duration_s":"'"$_TEL_DUR"'","session":"'"$_SESSION_ID"'","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","platform":"'$(uname -s)-$(uname -m)'"}' >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-true
-fi
-```
-
-Replace `OUTCOME` with success/error/abort based on the workflow result.

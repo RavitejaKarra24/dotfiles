@@ -30,11 +30,11 @@ esac
 
 Tell the user in conversation:
 
-> I've opened a typography preview with 6 font pairs, each rendered on your chosen palette. Pick 1-6, or say "skip" to default to Inter + JetBrains Mono.
+> Typography preview is ready with 6 pairs on your chosen palette. Pick 1-6, or say "skip" to keep your existing/system typography.
 
 ## Why Google Fonts
 
-**Every font in this preview is loaded directly from Google Fonts CDN** via a single `<link>` tag in the HTML head. That means:
+**The example template loads Google Fonts externally** via a `<link>`. Disclose this network effect and use it only when authorized. For offline/private previews, omit all CDN/preconnect links and use available local/system fonts; do not claim exact font previews without the actual fonts. The CDN version has these properties:
 
 - The preview works offline if the user has cached the fonts before
 - The preview works even before `pnpm install` has run
@@ -364,9 +364,9 @@ After opening the preview, wait for the user's next message and parse the intent
 | Pattern | Intent | Action |
 |---|---|---|
 | `<number>` (1-6), "I'll take N", "the Nth one", "N" | **Pick** | Wire that pair into `app/layout.tsx`, move to step 7 |
-| "skip", "neither", "no", or any unclear answer | **Default** | Use Pair A (Inter + JBM) without re-asking, tell the user "defaulting to Inter + JBM", move to step 7 |
+| "skip", "neither", "no" | **Keep** | Preserve existing/system typography; no font downloads or rewiring |
 | "more" / "show me all" | **Expand** | Re-write the preview with all 9 pairs instead of 6 |
-| Ambiguous | **Clarify** | Ask: "Pick 1-6, or say 'skip' for the Inter default." |
+| Ambiguous | **Clarify** | Ask one question: "Pick 1-6, or keep existing typography?" |
 
 No regenerate loop for typography — unlike palettes, there are only 9 options total, and re-rolling doesn't make sense. Either pick one, expand to see all 9, or accept the default.
 
@@ -374,6 +374,6 @@ No regenerate loop for typography — unlike palettes, there are only 9 options 
 
 Once a pair is selected:
 
-1. Tell the user which pair they picked (including "defaulting to Inter" if they skipped).
+1. Tell the user which pair they explicitly picked, or that existing typography was kept when skipped.
 2. Continue to step 7 of the brand-design workflow (font wiring into `app/layout.tsx`, CSS variables, tailwind config).
 3. The `.brand-preview/typography.html` file stays on disk — useful if the user wants to re-check before the end of the session. The final cleanup step mentions deleting `.brand-preview/` entirely.

@@ -7,6 +7,16 @@ bin/
 # Pi runtime and private state (paths relative to this agent dir)
 /sessions/
 /workflows/
+/install/
+/performance/
+/checkpoints/
+/codex-accounts-backups/
+codex-accounts-state.json
+mcp-auth.json
+mcp.json.*
+/settings.json
+/mcp.json
+/spark.json
 auth.json
 trust.json
 models-store.json

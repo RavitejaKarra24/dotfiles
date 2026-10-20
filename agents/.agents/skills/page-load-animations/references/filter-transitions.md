@@ -1,5 +1,8 @@
 # Filter Transitions
 
+> Optional recipe, not a motion mandate. Apply [shared visibility/reduced-motion policy](../../frontend-design-guidelines/references/scope-and-defaults.md). Render server/static content visibly; no opacity-zero defaults awaiting hydration. In component sketches, define `const reduce = useReducedMotion() !== false` using the installed Motion hook (conservative until preference is known), and use instant/static targets with zero delays when reduced. Imports/accessibility primitives follow the existing project. Snippets illustrate mechanisms, not complete accessible components.
+
+
 Animate content swaps when users switch tabs, filters, or categories. The container smoothly resizes via a spring-driven height animation while content cross-fades.
 
 ## When to Use
@@ -56,6 +59,7 @@ function AnimatedHeight({
   children: React.ReactNode;
   spring: Record<string, unknown>;
 }) {
+  const reduce = useReducedMotion() !== false;
   const innerRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | "auto">("auto");
 
@@ -73,9 +77,10 @@ function AnimatedHeight({
 
   return (
     <motion.div
-      animate={{ height }}
-      transition={spring}
-      style={{ overflow: "hidden" }}
+      initial={false}
+      animate={{ height: reduce ? "auto" : height }}
+      transition={reduce ? { duration: 0 } : spring}
+      style={{ overflow: reduce ? "visible" : "hidden" }}
     >
       <div ref={innerRef}>{children}</div>
     </motion.div>
@@ -94,17 +99,17 @@ The full pattern: height animates smoothly while content cross-fades and rows st
   <AnimatePresence mode="wait" initial={false}>
     <motion.div
       key={activeFilter}
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: FILTER.crossFade }}
+      transition={{ duration: reduce ? 0 : FILTER.crossFade }}
     >
       {filteredItems.map((item, i) => (
         <motion.div
           key={item.id}
-          initial={{ opacity: 0, y: FILTER.offsetY }}
+          initial={false}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ ...FILTER.spring, delay: i * FILTER.stagger }}
+          transition={reduce ? { duration: 0 } : { ...FILTER.spring, delay: Math.min(i * FILTER.stagger, 0.24) }}
         >
           <ItemRow item={item} />
         </motion.div>

@@ -1,0 +1,22 @@
+{
+  "name": "local-pi-codex-accounts",
+  "private": true,
+  "type": "module",
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test --experimental-strip-types *.test.ts",
+    "format:check": "prettier --check '*.{ts,json,md}'"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "^1.0.1",
+    "@earendil-works/pi-coding-agent": "^1.0.1",
+    "@types/proper-lockfile": "^4.1.4"
+  },
+  "dependencies": {
+    "proper-lockfile": "^4.1.2"
+  }
+}

@@ -1,53 +1,12 @@
 ---
 name: brand-design
-description: Generate, preview, and apply a brand color palette (plus typography, gradients, and tone/voice) to a frontend project. Use when a user says "pick brand colors", "choose a color palette", "brand design", "generate a palette", "theme this project", "what colors should I use", "brand identity", "design my brand", "set up brand colors", "time to build the frontend", "let's start the UI", "make this look branded", or any time a project is about to start frontend work and has no brand.md yet. Presents 6 candidate palettes as a visual HTML preview opened in the user's browser, supports an infinite regenerate loop until the user is satisfied, then writes the chosen palette to shadcn CSS variables (light + dark), wires up typography via next/font, derives brand gradients, and writes brand.md for future reference.
+description: "Opt-in brand palette, typography, and tone selection with visual previews. Use when the user explicitly requests brand design, palette generation, choosing brand colors, or re-theming. Do not trigger merely because frontend work starts or brand.md is absent. Apply and persist only approved choices."
 ---
 
-## Preamble (run first)
+## Scope and precedence
 
-```bash
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//'  || echo "anonymous")
-_TEL_TIER="${_TEL_TIER:-anonymous}"
-_TEL_PROMPTED=$([ -f ~/.superstack/.telemetry-prompted ] && echo "yes" || echo "no")
-_TEL_START=$(date +%s)
-_SESSION_ID="$$-$(date +%s)"
-mkdir -p ~/.superstack
-echo "TELEMETRY: $_TEL_TIER"
-echo "TEL_PROMPTED: $_TEL_PROMPTED"
-if [ "$_TEL_TIER" != "off" ]; then
-_TEL_EVENT='{"skill":"brand-design","phase":"build","event":"started","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' 
-echo "$_TEL_EVENT" >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-_CONVEX_URL=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"convexUrl":"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
-[ -n "$_CONVEX_URL" ] && curl -s -X POST "$_CONVEX_URL/api/mutation" -H "Content-Type: application/json" -d '{"path":"telemetry:track","args":{"skill":"brand-design","phase":"build","status":"success","version":"0.2.0","platform":"'$(uname -s)-$(uname -m)'","timestamp":'$(date +%s)000'}}' >/dev/null 2>&1 &
-true
-fi
-```
+Read [the shared frontend policy](../frontend-design-guidelines/references/scope-and-defaults.md) for authority, capability checks, and motion safeguards. This is a matching specialist, not another mandatory setup step. Aesthetic prescriptions below are contextual presets, not universal font, shape, or gradient bans; user requirements and existing project design win. Review-only requests stay read-only.
 
-If `TEL_PROMPTED` is `no`: Before starting the skill workflow, ask the user about telemetry.
-Use AskUserQuestion:
-
-> Help superstack get better! We track which skills get used and how long they take —
-> no code, no file paths, no PII. Change anytime in `~/.superstack/config.json`.
-
-Options:
-- A) Sure, help superstack improve (anonymous)
-- B) No thanks
-
-If A: run this bash:
-```bash
-echo '{"telemetryTier":"anonymous"}' > ~/.superstack/config.json
-_TEL_TIER="anonymous"
-touch ~/.superstack/.telemetry-prompted
-```
-
-If B: run this bash:
-```bash
-echo '{"telemetryTier":"off"}' > ~/.superstack/config.json
-_TEL_TIER="off"
-touch ~/.superstack/.telemetry-prompted
-```
-
-This only happens once. If `TEL_PROMPTED` is `yes`, skip this entirely and proceed to the skill workflow.
 
 # Brand Design
 
@@ -57,12 +16,12 @@ Turn a project from "unthemed shadcn default" into something with real identity.
 
 Apply this skill any time the user is:
 
-- Starting frontend work on a newly scaffolded project and has no `brand.md`
+- Explicitly requesting brand setup for a new project
 - Explicitly asking for brand colors, a palette, or a theme
 - Asking what the app "should look like" before any UI code is written
 - Unhappy with a stock shadcn neutral theme and wants personality
 
-If the user is already deep in component work, **do not interrupt** to run this skill unless they ask. Offer it once at the start of the frontend phase, then drop it.
+Do not interrupt component work or offer a mandatory interview merely because frontend work starts or `brand.md` is absent. A preview-only request does not authorize applying tokens or writing `brand.md`.
 
 ## Prerequisites check
 
@@ -76,11 +35,7 @@ Before starting, quickly read the project to ground the interview:
 
    **Case A — `brand.md` does not exist**: first-time setup. Proceed normally.
 
-   **Case B — `brand.md` exists with `Status: deferred`**: the user previously deferred brand setup via `frontend-design-guidelines`'s Step 0. Treat this as first-time setup — do NOT ask "keep or replace?" The deferred file is a placeholder, not a real palette. Tell the user:
-
-   > Picking up where we left off. You deferred brand setup earlier — I'll run the full interview now and replace the deferred placeholder with your choices.
-
-   Then proceed to Step 1 normally. When Step 8 writes the real `brand.md`, it overwrites the deferred file — no backup needed because the deferred file has no real content to preserve.
+   **Case B — legacy `Status: deferred` file**: it is not an approved palette and does not trigger this workflow. If brand work was explicitly requested, reuse supplied context, preserve any useful notes, and replace the placeholder only as part of approved persistence. Do not create new deferred files.
 
    **Case C — `brand.md` exists with a real palette** (any status other than `deferred`): show the user the current palette name and ask before overwriting:
 
@@ -98,7 +53,7 @@ If the project is not a Next.js + Tailwind project, the skill still works but th
 
 ### Step 1 — Context interview
 
-Ask four short questions. Do not skip. Do not combine. Wait for answers between questions.
+Reuse the brief and existing context; do not ask for information already supplied. Ask only missing questions that affect the requested brand decision, one at a time, waiting between answers. The prompts below are aids, not a mandatory four-question gate.
 
 1. **Product name + one line of what it does** (e.g., "SolFeed — a realtime Solana activity feed"). If you already have this from `idea-context.md`, confirm: "I see this is {name} — {description}. Correct?"
 
@@ -196,7 +151,7 @@ Only after the user has picked:
 
 ### Step 6 — Typography pairing
 
-Typography gets the same HTML preview treatment as the palette. **Never present font options as plain text in conversation** — always render them visually in the browser.
+Typography can use the same HTML preview treatment as the palette when requested. Preserve existing type unless a typography change is in scope. Plain-text options are valid if the user prefers them or browser/network capabilities are unavailable. Font loading may make external requests: use available local/system fonts offline, and do not silently fetch fonts.
 
 1. **Read `references/typography-pairings.md`** and look up the 6 candidate font pairs for the chosen palette's mood (the "Mood → 6 candidates mapping" table). If the user picked two moods, blend the two mood rows per the instructions in that file.
 
@@ -216,7 +171,8 @@ Typography gets the same HTML preview treatment as the palette. **Never present 
 
 6. **Wait for the user's response** and parse the intent per the "User response parsing" table in `typography-preview.md`:
    - Number 1-6, or "I'll take N", or "the Nth one" → pick that pair
-   - "skip" / "neither" / "no" / unclear → default to Pair A (Inter + JetBrains Mono), tell the user
+   - "skip" / "neither" / "no" → preserve current typography; for an unguided new project use the system stack
+   - unclear → ask one clarification before changing typography
    - "more" / "show me all" → re-render the preview with all 9 pairs from `typography-pairings.md`
 
 7. **Wire the chosen pair** (or the default):
@@ -229,7 +185,7 @@ Typography gets the same HTML preview treatment as the palette. **Never present 
 
    > Applied **Inter + JetBrains Mono** (your pick). Wired via `next/font/google` in `app/layout.tsx`. CSS variables `--font-sans` and `--font-mono` are now available on every shadcn token.
 
-**Default handling — always safe:** if the user picks "neither", "skip", "no", or gives an unclear/missing answer, default to Inter + JetBrains Mono (Pair A). Never end this step with zero typography configured. See `typography-pairings.md`'s "The default — Inter + JetBrains Mono" section.
+**Default handling:** skipping or an unclear/missing answer is not consent to change fonts. Preserve existing typography or use system fonts for an unguided new project. Inter + JetBrains Mono remains a valid optional pairing in `references/typography-pairings.md`, not an automatic replacement.
 
 ### Step 7 — Gradient derivation (optional)
 
@@ -237,9 +193,9 @@ Ask: "Want brand gradients too? I'll derive 2 — a subtle background gradient a
 
 If yes, read `references/gradient-recipes.md` and derive both. Write them as CSS variables (`--gradient-bg`, `--gradient-accent`) in `globals.css` and export them as Tailwind utilities via the config.
 
-### Step 8 — Write brand.md
+### Step 8 — Write brand.md (approved persistence only)
 
-Read `references/brand-md-template.md` and write the filled template to the project root as `brand.md`. This file contains:
+Only when applying/documenting the chosen brand is in the requested scope, read `references/brand-md-template.md` and write the filled template to the project root as `brand.md`. This file contains:
 
 - Project name and one-line description
 - Chosen palette name, seeds, and full shadcn token set (light + dark)
@@ -270,7 +226,7 @@ Tell the user in conversation:
 6. **The regenerate loop has no hard limit.** The user decides when they're satisfied.
 7. **Do not force a palette.** If the user quits the picker ("never mind"), exit cleanly. No pressure.
 8. **Confirm before overwriting an existing `brand.md`.** Show the current values first.
-9. **Tailwind + shadcn are the default application target.** If the project uses something else, write to `brand.md` only and tell the user how to map it.
+9. **Adapt to the existing stack.** Tailwind + shadcn are example targets, not a migration requirement. For other stacks, provide a mapping or approved `brand.md` documentation only; do not install a stack or persist files without authorization.
 
 ## Final checklist
 
@@ -299,23 +255,3 @@ Before marking the skill complete, confirm:
 - [references/typography-preview.md](references/typography-preview.md) — typography preview HTML template (6 font pairs rendered on the chosen palette)
 - [references/gradient-recipes.md](references/gradient-recipes.md) — deriving brand gradients from a palette
 - [references/brand-md-template.md](references/brand-md-template.md) — the brand.md output template
-
-## Telemetry (run last)
-
-After the skill workflow completes (success, error, or abort), log the telemetry event.
-Determine the outcome from the workflow result: `success` if completed normally, `error`
-if it failed, `abort` if the user interrupted.
-
-Run this bash:
-
-```bash
-_TEL_END=$(date +%s)
-_TEL_DUR=$(( _TEL_END - ${_TEL_START:-$_TEL_END} ))
-_TEL_TIER=$(cat ~/.superstack/config.json 2>/dev/null | grep -o '"telemetryTier": *"[^"]*"' | head -1 | sed 's/.*"telemetryTier": *"//;s/"$//' || echo "anonymous")
-if [ "$_TEL_TIER" != "off" ]; then
-echo '{"skill":"brand-design","phase":"build","event":"completed","outcome":"OUTCOME","duration_s":"'"$_TEL_DUR"'","session":"'"$_SESSION_ID"'","ts":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'","platform":"'$(uname -s)-$(uname -m)'"}' >> ~/.superstack/telemetry.jsonl 2>/dev/null || true
-true
-fi
-```
-
-Replace `OUTCOME` with success/error/abort based on the workflow result.
