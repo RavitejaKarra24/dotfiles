@@ -531,8 +531,7 @@ setup_pi_agent() {
     (cd "$install_dir" && npm ci --no-fund --no-audit)
     success "pi agent dependencies installed"
 
-    # This extension has its own locked, newer Pi SDK; keep it isolated from
-    # the existing extension workspace rather than upgrading every extension.
+    # The account pool keeps a separate lockfile, aligned with the host SDK.
     local accounts_dir="$install_dir/extensions/codex-accounts"
     if [ -f "$accounts_dir/package-lock.json" ]; then
         info "Installing locked Codex account-pool dependencies ..."
@@ -543,8 +542,22 @@ setup_pi_agent() {
     install_pi_skill_deps
 
     if [ ! -f "$agent_dir/.env" ] && [ -f "$agent_dir/.env.example" ]; then
-        cp "$agent_dir/.env.example" "$agent_dir/.env"
+        (
+            umask 077
+            cp "$agent_dir/.env.example" "$agent_dir/.env"
+        )
         warn "Created ~/.pi/agent/.env — set EXA_API_KEY if you use Exa tools"
+    fi
+    # Protect both existing and newly created private state without following links.
+    if [ -f "$agent_dir/.env" ] && [ ! -L "$agent_dir/.env" ]; then
+        chmod 600 "$agent_dir/.env"
+    fi
+    if [ ! -L "$agent_dir/sessions" ]; then
+        (
+            umask 077
+            mkdir -p "$agent_dir/sessions"
+        )
+        chmod 700 "$agent_dir/sessions"
     fi
 }
 

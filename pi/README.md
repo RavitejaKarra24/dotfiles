@@ -7,23 +7,29 @@ Stow target: `~/.pi/agent/`
 ## What this provides
 
 ### Extensions
+
 - ask-user, background-terminals, copy-all, file-search (`fd`/`rg`), exa-search
 - git-info, model-info, subagents, ui-customization, workflows, shared helpers
+- One-row footer: location/git/job status left, Codex account centered,
+  context/cost/tokens-per-second right; model/provider stays above the editor
 - codex-accounts: pooled subscription routing, 5% reserve, private continuation checkpoints
 - performance-recorder: bounded, local-only allowlisted metadata (no prompts or uploads)
 
 ### Skills (pi-local, under `skills/`)
+
 - **Core (my-pi-setup):** `background-terminals`, `subagents`
 - **pi-skills:** brave-search, browser-tools, gccli, gdcli, gmcli, transcribe, vscode, youtube-transcript
-- **Android / Kotlin / mobile:** adaptive, android-*, appfunctions, camerax, compose-*, kotlin-*, navigation-3, play-*, r8-analyzer, styles, verified-email, …
+- **Android / Kotlin / mobile:** adaptive, android-_, appfunctions, camerax, compose-_, kotlin-_, navigation-3, play-_, r8-analyzer, styles, verified-email, …
 
 ### Shared skills
+
 Cross-agent skills live in the **`agents`** package (`~/.agents/skills/`).  
 `install.sh` links them into `~/.pi/agent/skills/` so pi sees them too.
 
 ### Other
+
 - Theme: `github-dark-default` (pi-spark dark theme filtered out)
-- Package: `npm:pi-spark` (extension polish)
+- Package: `npm:pi-spark@1.1.0` (extension polish; explicit reviewed updates)
 - `AGENTS.md`, `package.json` deps (`effect`, etc.), `SETUP.md`
 - Durable settings, REA MCP server, and Spark preferences in `seeds/pi/`
 - REA skill in `agents`; opt-in Caveman/ADHD skills in `codex/.codex/skills`
@@ -96,13 +102,50 @@ npm test
 npm run format:check
 ```
 
-The recorder checker validates the saved source against the installed **Pi
-1.3.0** host with synthetic, network-blocked fixtures; it does not install
-packages or test live providers. The main extension workspace still pins the
-older **0.80.6** development SDK, and the account pool has a separate **1.0.1**
-lockfile. A root type-check against the old SDK is not an installed-host
-compatibility test. The recorder and account-pool READMEs describe their
-privacy, quota, and verification limitations.
+The root workspace and account-pool lockfile pin **Pi 1.4.0**. CLI/RPC fixtures
+use the managed launcher (or explicit `PI_TEST_CLI`) and assert its version;
+recorder checks follow `install/current-version` (or explicit `PI_TEST_HOST`).
+These are synthetic local checks, not live-provider or manual TUI verification.
+`npm test` runs every test group even if an earlier group fails. GitHub Actions
+runs locked installs, type/format checks, synthetic tests, recorder host checks,
+and bootstrap regressions without provider credentials.
+
+Commands work from the real dotfiles directory and the live Stow path. Some
+older extensions remain physical live copies: compare changed source files and
+link reviewed copies before claiming a saved change is active. Keep private
+backups; do not replace `node_modules` links blindly.
+
+### After a Pi upgrade
+
+1. Run `pi --version`. Align the four root `@earendil-works/pi-*` pins and the
+   account pool's two development pins with an explicit npm install command;
+   review both lockfile diffs. Do not change the account pool's wildcard peers.
+2. Install locked dependencies next to the real `package.json`; reconcile any
+   separate live dependency tree. Run the reviewed `npm run prepare` compiler
+   patch after an `--ignore-scripts` install.
+3. Run the checks above, then run `npm run check:host` and the account-pool
+   CLI fixtures through `~/.pi/agent` too. CI's explicit host is a separate path
+   and should be checked without relying on a retained managed release.
+4. Restart Pi or `/reload`; inspect extension diagnostics and `/mcp`. Make a
+   normal request only when live provider testing is intended. Keep the previous
+   release until the new runtime is verified.
+
+### Skill context: catalog, not full instructions
+
+Pi advertises skill **names, descriptions, and paths**, then reads selected
+`SKILL.md` bodies on demand. The current catalog has 106 advertised skills and
+about 49.5K characters (~12.4K tokens by characters/4, not tokenizer measurement).
+It has no built-in per-request semantic catalog shortlist. A smaller library
+is not automatically better: prioritize concrete procedures and avoid loading
+several overlapping design guides for one task.
+
+Use `/skill:pdf ...` to force an important workflow. For a narrowly scoped run,
+`pi --no-skills --skill /absolute/path/to/SKILL.md` loads only explicitly supplied
+skills. `disable-model-invocation: true` hides a skill from the catalog while
+retaining its explicit command; `enableSkillCommands: false` does not shrink the
+catalog. Pi also discovers `~/.agents/skills`, so deleting only a Pi symlink is
+not a reliable exclusion. No skills or thinking defaults were changed during
+the conservative review; see [review notes](README-review.md).
 
 ## Exa
 

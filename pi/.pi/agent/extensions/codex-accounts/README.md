@@ -1,6 +1,6 @@
 # Codex accounts for Pi
 
-Local extension, verified against installed Pi **1.3.0** (local development checks also use the existing 1.0.1 SDK), installed at `~/.pi/agent/extensions/codex-accounts/` and discovered automatically. Default model: `openai-codex/gpt-6.1-sol`, confirmed by [OpenAI's current model documentation](https://learn.chatgpt.com/docs/models) on October 4, 2026. It uses ChatGPT subscription authentication at the Codex backend.
+Local extension, tested with synthetic CLI/RPC fixtures against installed Pi **1.4.0** (development dependencies are pinned to the same version), installed at `~/.pi/agent/extensions/codex-accounts/` and discovered automatically. Default model: `openai-codex/gpt-6.1-sol`, confirmed by [OpenAI's current model documentation](https://learn.chatgpt.com/docs/models) on October 4, 2026. It uses ChatGPT subscription authentication at the Codex backend.
 
 Restart Pi or run `/reload` in an existing session. Continue using the `openai-codex` provider for automatic routing. Direct selection of `openai-codex-personal` or `openai-codex-work` pins one account and bypasses the pool.
 
@@ -79,6 +79,8 @@ npm run check
 npm test
 npm run format:check
 ```
+
+The CLI fixtures resolve `~/.pi/agent/bin/pi` before changing HOME, so npm's PATH cannot silently select an old SDK. `PI_TEST_CLI` can select an explicit executable in CI. Its reported version must match the pinned development SDK. `PI_TEST_EXTENSION` can point at the live extension's `index.ts` when checking a physical copy separately from the saved source. After a host upgrade, align both lockfiles and rerun these checks.
 
 The tests use synthetic credentials and temporary directories. Installed Pi CLI/RPC tests intercept every network request, covering reactive/partial failover, proactive reserve switching, both-zero fallback, checkpoint storage failure, one bounded parent handoff, blocked reserve-phase tool calls, and synthetic recharge followed by `continue`. They verify that the completed action runs exactly once and the work account receives its result without personal-account reasoning IDs. Storage tests cover refresh concurrency, permissions, external credential changes, cancellation, and secret redaction.
 

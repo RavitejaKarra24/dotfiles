@@ -448,7 +448,8 @@ export async function runAgent(
       ...(options.thinkingLevel
         ? { thinkingLevel: options.thinkingLevel }
         : {}),
-      modelRegistry: options.modelRegistry,
+      // SDK 1.4 owns the child ModelRuntime; the trust-aware loader
+      // registers child providers (including pooled Codex) when bound.
       resourceLoader: options.loader,
       settingsManager: options.settingsManager,
       sessionManager: SessionManager.inMemory(options.cwd),

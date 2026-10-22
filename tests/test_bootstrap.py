@@ -210,6 +210,29 @@ setup_pi_agent
             f"{root}/extensions/codex-accounts|ci --ignore-scripts --no-fund --no-audit",
         ])
 
+    def test_pi_setup_protects_env_and_session_directory(self):
+        package = self.write("pi/.pi/agent/package.json", "{}\n")
+        agent = self.home / ".pi/agent"
+        agent.mkdir(parents=True)
+        (agent / "package.json").symlink_to(package)
+        (agent / ".env.example").write_text("# placeholder only\n")
+        command = r'''
+HOME="$TEST_TARGET"
+npm() { :; }
+link_pi_shared_skills() { :; }
+install_pi_skill_deps() { :; }
+setup_pi_agent
+'''
+        for existing in (False, True):
+            with self.subTest(existing=existing):
+                if existing:
+                    (agent / ".env").chmod(0o644)
+                    (agent / "sessions").chmod(0o755)
+                result = self.run_function("install.sh", command)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual((agent / ".env").stat().st_mode & 0o777, 0o600)
+                self.assertEqual((agent / "sessions").stat().st_mode & 0o777, 0o700)
+
     def test_pi_seeds_preserve_existing_machine_settings(self):
         for name in ("settings.json", "mcp.json", "spark.json"):
             self.write(f"seeds/pi/{name}", (ROOT / "seeds/pi" / name).read_text())

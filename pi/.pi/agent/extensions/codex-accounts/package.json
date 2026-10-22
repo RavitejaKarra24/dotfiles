@@ -12,8 +12,8 @@
     "format:check": "prettier --check '*.{ts,json,md}'"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "^1.0.1",
-    "@earendil-works/pi-coding-agent": "^1.0.1",
+    "@earendil-works/pi-ai": "1.4.0",
+    "@earendil-works/pi-coding-agent": "1.4.0",
     "@types/proper-lockfile": "^4.1.4"
   },
   "dependencies": {

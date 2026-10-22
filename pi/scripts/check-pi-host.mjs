@@ -7,28 +7,46 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 export async function resolveHost(
-  agentDirectory = join(homedir(), ".pi", "agent"),
+  agentDirectory = process.env.PI_CODING_AGENT_DIR ||
+    join(homedir(), ".pi", "agent"),
+  explicitRoot = process.env.PI_TEST_HOST,
 ) {
+  // Follow the same version pointer as the managed launcher, not an old release.
+  const version = explicitRoot
+    ? undefined
+    : (
+        await readFile(
+          join(agentDirectory, "install", "current-version"),
+          "utf8",
+        )
+      ).trim();
+  if (
+    version !== undefined &&
+    (!/^[\w.+-]+$/.test(version) || version === "." || version === "..")
+  )
+    throw new Error("Invalid managed Pi version pointer");
   const root = await realpath(
-    join(
-      agentDirectory,
-      "install",
-      "releases",
-      "1.3.0",
-      "node_modules",
-      "@earendil-works",
-      "pi-coding-agent",
-    ),
+    explicitRoot ||
+      join(
+        agentDirectory,
+        "install",
+        "releases",
+        version,
+        "node_modules",
+        "@earendil-works",
+        "pi-coding-agent",
+      ),
   );
   const manifest = JSON.parse(
     await readFile(join(root, "package.json"), "utf8"),
   );
   if (
     manifest.name !== "@earendil-works/pi-coding-agent" ||
-    manifest.version !== "1.3.0"
+    typeof manifest.version !== "string" ||
+    (version !== undefined && manifest.version !== version)
   ) {
     throw new Error(
-      "Expected the installed Pi 1.3.0 host; no dependency changes permitted.",
+      "Expected a Pi coding-agent host matching the managed version pointer.",
     );
   }
   return {
@@ -141,7 +159,7 @@ if (isMain) {
       ),
     );
     console.log(
-      "Pi 1.3.0 recorder checks passed; no packages/settings changed.",
+      "Installed-host recorder checks passed; no packages/settings changed.",
     );
   } catch {
     // No raw exception can accidentally print metadata or credentials.

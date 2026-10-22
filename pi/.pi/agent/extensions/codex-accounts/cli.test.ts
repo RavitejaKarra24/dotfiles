@@ -32,13 +32,24 @@ const run = (
   pending.child.stdin?.end();
   return pending;
 };
-// npm prepends the old workspace SDK's CLI to PATH. Exercise the actual
-// installed 1.3.0 host, not whichever development SDK happens to win PATH.
-const piCli = join(
-  homedir(),
-  ".pi/agent/install/releases/1.3.0/node_modules/.bin/pi",
+// Resolve before fixture HOME changes; never let npm's PATH pick an old SDK.
+// CI supplies an explicitly installed host instead of the managed launcher.
+const piCli = process.env.PI_TEST_CLI ?? join(homedir(), ".pi/agent/bin/pi");
+const manifest = JSON.parse(
+  await readFile(new URL("./package.json", import.meta.url), "utf8"),
 );
-const extension = fileURLToPath(new URL("./index.ts", import.meta.url));
+const hostVersion = await run(piCli, ["--version"], {
+  encoding: "utf8",
+  timeout: 10_000,
+});
+assert.equal(
+  hostVersion.stdout.trim(),
+  manifest.devDependencies["@earendil-works/pi-coding-agent"],
+  "CLI fixtures must exercise the pinned SDK version; align dependencies after a Pi upgrade",
+);
+const extension =
+  process.env.PI_TEST_EXTENSION ??
+  fileURLToPath(new URL("./index.ts", import.meta.url));
 const intercept = fileURLToPath(
   new URL("./tests/cli-fetch.mjs", import.meta.url),
 );

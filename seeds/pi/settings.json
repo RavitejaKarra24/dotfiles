@@ -33,10 +33,8 @@
   ],
   "packages": [
     {
-      "source": "npm:pi-spark",
-      "themes": [
-        "!themes/github-dark-default.json"
-      ]
+      "source": "npm:pi-spark@1.1.0",
+      "themes": ["!themes/github-dark-default.json"]
     }
   ]
 }

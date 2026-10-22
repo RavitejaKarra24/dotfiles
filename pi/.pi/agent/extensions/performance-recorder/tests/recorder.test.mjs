@@ -149,7 +149,7 @@ const lifecycle = (status) => ({
   at: Date.now(),
 });
 
-test("actual 1.3.0 file loader registers only the recorder and does no factory I/O", async () => {
+test("actual host file loader registers only the recorder and does no factory I/O", async () => {
   const result = await loadExtensions([source], "/synthetic/CANARY");
   assert.deepEqual(result.errors, []);
   assert.equal(result.extensions.length, 1);

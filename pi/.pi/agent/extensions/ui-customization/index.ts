@@ -149,23 +149,50 @@ function center(text: string, width: number) {
   return truncateToWidth(`${" ".repeat(padding)}${text}`, width);
 }
 
-function columns(left: string, right: string, width: number) {
-  if (!right) return truncateToWidth(left, width);
+export function footerColumns(
+  left: string,
+  middle: string,
+  right: string,
+  width: number,
+) {
+  if (width <= 0) return "";
+  if (width < 5) return truncateToWidth(left, width);
 
-  const naturalGap = width - visibleWidth(left) - visibleWidth(right);
-  if (naturalGap >= 1) return `${left}${" ".repeat(naturalGap)}${right}`;
+  // Keep all three groups on one row. At narrow widths, reserve space for
+  // location/account before clipping metrics; never let columns overlap.
+  const rightBudget = middle
+    ? Math.min(visibleWidth(right), Math.floor(width * 0.45), width - 4)
+    : Math.min(visibleWidth(right), width - 2);
+  const fittedRight = truncateToWidth(right, rightBudget);
+  const rightStart = width - visibleWidth(fittedRight);
 
-  const leftWidth = Math.max(1, Math.floor(width * 0.45));
-  const rightWidth = Math.max(1, width - leftWidth - 1);
-  const fittedLeft = truncateToWidth(left, leftWidth);
-  const fittedRight = truncateToWidth(right, rightWidth);
-  const gap = Math.max(
-    1,
-    width - visibleWidth(fittedLeft) - visibleWidth(fittedRight),
+  if (!middle) {
+    const fittedLeft = truncateToWidth(left, rightStart - 1);
+    return `${fittedLeft}${" ".repeat(rightStart - visibleWidth(fittedLeft))}${fittedRight}`;
+  }
+
+  const middleBudget = Math.min(
+    visibleWidth(middle),
+    Math.floor(width * 0.35),
+    rightStart - 3,
   );
-  return truncateToWidth(
-    `${fittedLeft}${" ".repeat(gap)}${fittedRight}`,
-    width,
+  const fittedMiddle = truncateToWidth(middle, middleBudget);
+  const middleWidth = visibleWidth(fittedMiddle);
+  // Center on the terminal, shifting left only if the metrics need the room.
+  const middleStart = Math.max(
+    2,
+    Math.min(
+      Math.floor((width - middleWidth) / 2),
+      rightStart - middleWidth - 1,
+    ),
+  );
+  const fittedLeft = truncateToWidth(left, middleStart - 1);
+  return (
+    fittedLeft +
+    " ".repeat(middleStart - visibleWidth(fittedLeft)) +
+    fittedMiddle +
+    " ".repeat(rightStart - middleStart - middleWidth) +
+    fittedRight
   );
 }
 
@@ -258,27 +285,23 @@ export default function uiCustomization(pi: ExtensionAPI) {
               ? "— tok/s"
               : `${Math.round(modelInfo.tokensPerSecond)} tok/s`;
           const usage = `${contextPercent}%/${contextWindow} · $${modelInfo.cost.toFixed(2)} · ${tps}`;
-          const model = modelInfo.provider
-            ? `${modelInfo.provider}/${modelInfo.modelId} · ${modelInfo.thinking}`
-            : modelInfo.modelId;
-
-          const lines = [
-            columns(directory, theme.fg("muted", model), width),
-            columns(theme.fg("muted", usage), theme.fg("muted", git), width),
-          ];
-
-          // Extension statuses render after the two dashboard lines, one per row.
           const statuses = footerData.getExtensionStatuses();
-          const statusLines = Array.from(statuses.entries())
+          const inline = (text: string) => text.replace(/[\r\n]+/g, " · ");
+          const account = inline(statuses.get("codex-account") ?? "");
+          const otherStatuses = Array.from(statuses.entries())
+            .filter(([key]) => key !== "codex-account")
             .sort(([a], [b]) => a.localeCompare(b))
-            .flatMap(([, text]) => text.split("\n"));
-          for (const statusLine of statusLines) {
-            lines.push(
-              truncateToWidth(statusLine, width, theme.fg("dim", "...")),
-            );
-          }
+            .map(([, text]) => inline(text));
+          const details = [git, ...otherStatuses].filter(Boolean).join(" · ");
+          const location = details
+            ? `${directory} · ${theme.fg("muted", details)}`
+            : directory;
 
-          return lines;
+          // The editor already shows provider/model/thinking. Keep the footer
+          // to one row, including account and any active extension statuses.
+          return [
+            footerColumns(location, account, theme.fg("muted", usage), width),
+          ];
         },
       };
     });

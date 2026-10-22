@@ -1,3 +1,23 @@
 {
-  "providers": {}
+  "providers": {
+    "opengateway": {
+      "name": "OpenGateway",
+      "baseUrl": "https://apis.opengateway.ai/v1",
+      "api": "openai-completions",
+      "apiKey": "!python3 -c 'import os,pathlib,re,shlex; print(os.getenv(\"OPENGATEWAY_API_KEY\") or shlex.split(re.search(r\"(?m)^\\s*(?:export\\s+)?OPENGATEWAY_API_KEY\\s*=(.*)$\",(pathlib.Path.home()/\".zshrc.secrets\").read_text())[1])[0])'",
+      "models": [
+        {
+          "id": "deepseek/deepseek-v4.1-flash-ultrafast",
+          "name": "DeepSeek V4.1 Flash UltraFast (OpenGateway)",
+          "reasoning": true,
+          "compat": {
+            "supportsReasoningEffort": true
+          },
+          "input": ["text", "image"],
+          "contextWindow": 1000000,
+          "maxTokens": 65536
+        }
+      ]
+    }
+  }
 }
