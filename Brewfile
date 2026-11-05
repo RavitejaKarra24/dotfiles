@@ -82,7 +82,6 @@ brew "terminal-notifier"          # Pomodoro desktop notifications
 brew "tlrc"                       # TLDR pages
 brew "yarn", link: false
 brew "libyaml"
-brew "icu4c@76"
 brew "gemini-cli"
 brew "gitleaks"                   # Secret scanning
 

@@ -185,6 +185,19 @@ update_global_npm_packages() {
         npm update --global "${packages[@]}"
 }
 
+update_global_bun_packages() {
+    # Bun keeps global installs in a manifest it creates on the first
+    # `bun add --global`. Without one, `bun update --global` exits non-zero.
+    local manifest="${BUN_INSTALL:-$HOME/.bun}/install/global/package.json"
+
+    if [[ ! -f "$manifest" ]]; then
+        skip_step "Global Bun packages" "none installed"
+        return
+    fi
+
+    run_step "Update global Bun packages" bun update --global --latest
+}
+
 update_cargo_packages() {
     local line
     local package
@@ -367,8 +380,7 @@ if has bun; then
     else
         run_step "Update Bun runtime" bun upgrade
     fi
-    run_step "Update global Bun packages (next-auth, Vite, etc.)" \
-        bun update --global --latest
+    update_global_bun_packages
 else
     skip_step "Bun runtime and global packages" "bun not installed"
 fi
