@@ -274,11 +274,19 @@ install_rust() {
 # 9. NVM (Node Version Manager)
 # ============================================================================
 install_nvm() {
-    if [ -d "$HOME/.nvm" ]; then
+    # Must match the NVM_DIR exported by zsh/.zshrc. The nvm installer aborts
+    # when NVM_DIR is set but missing, which is the case on any machine whose
+    # shell already sources the stowed .zshrc, so create the directory first.
+    local nvm_dir="$HOME/.nvm"
+    if [ -s "$nvm_dir/nvm.sh" ]; then
         success "NVM already installed"
     else
         info "Installing NVM..."
-        curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+        mkdir -p "$nvm_dir"
+        # PROFILE=/dev/null: .zshrc already lazy-loads nvm, and ~/.zshrc is a
+        # stowed link into this repo, so the installer must not append to it.
+        curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh |
+            NVM_DIR="$nvm_dir" PROFILE=/dev/null bash
         success "NVM installed"
     fi
 }
@@ -313,12 +321,28 @@ SEEDED_CONFIGS=(
 )
 
 seed_local_configs() {
-    local entry seed_rel dest_rel seed dest
+    local entry seed_rel dest_rel seed dest live
     for entry in "${SEEDED_CONFIGS[@]}"; do
         seed_rel="${entry%%:*}"
         dest_rel="${entry#*:}"
         seed="$DOTFILES_DIR/$seed_rel"
         dest="$DOTFILES_DIR/$dest_rel"
+        live="$HOME/${dest_rel#*/}"
+
+        # A real (unlinked) file in $HOME is what the app has been writing to,
+        # so it is the live state. Adopt it before Stow would move it aside and
+        # link an older repo copy or a fresh seed in its place.
+        if [[ -f "$live" && ! -L "$live" ]]; then
+            if [[ -e "$dest" ]] && ! cmp -s "$live" "$dest"; then
+                mkdir -p "$BACKUP_DIR/$(dirname "$dest_rel")"
+                cp -p "$dest" "$BACKUP_DIR/$dest_rel"
+                info "  Saved previous repo copy: $BACKUP_DIR/$dest_rel"
+            fi
+            mkdir -p "$(dirname "$dest")"
+            cp -p "$live" "$dest"
+            success "Adopted live config into $dest_rel"
+            continue
+        fi
 
         if [ -e "$dest" ]; then
             success "Local config already present: $dest_rel"
@@ -373,6 +397,10 @@ stow_packages() {
             }
 
             # Refuse to replace any symlink not already pointing at this source.
+            # A directory link into this same package (e.g. a hand-made
+            # `ln -s ~/.dotfiles/codex/.codex/x ~/.codex/x`) holds no data of
+            # its own, but --no-folding makes Stow reject it; unfold it below.
+            local folded_links=()
             while IFS= read -r file; do
                 local rel_path="${file#"$pkg_dir"/}"
                 local target="$home_dir/$rel_path"
@@ -380,6 +408,13 @@ stow_packages() {
                 parent="$(dirname "$target")"
                 while [[ "$parent" != "$home_dir" && "$parent" != / ]]; do
                     if [[ -L "$parent" ]]; then
+                        local parent_real source_dir_real
+                        parent_real="$(realpath "$parent" 2>/dev/null || true)"
+                        source_dir_real="$(realpath "$pkg_dir/${parent#"$home_dir"/}" 2>/dev/null || true)"
+                        if [[ -n "$parent_real" && "$parent_real" == "$source_dir_real" ]]; then
+                            folded_links+=("$parent")
+                            break
+                        fi
                         error "Refusing to back up files through a symlinked directory: $parent"
                         return 1
                     fi
@@ -396,6 +431,15 @@ stow_packages() {
                     fi
                 fi
             done <<<"$files"
+
+            # Every check passed: drop the folded links so Stow can create the
+            # per-file links. Their contents are this package, so nothing is lost.
+            local link
+            for link in ${folded_links[@]+"${folded_links[@]}"}; do
+                [[ -L "$link" ]] || continue
+                rm -- "$link"
+                info "  Unfolded directory link into this package: $link"
+            done
 
             # Back up only real conflicting files/directories. Correct links stay.
             while IFS= read -r file; do
@@ -561,6 +605,19 @@ setup_pi_agent() {
     fi
 }
 
+update_pi() {
+    if ! command -v pi &>/dev/null; then
+        warn "pi not found; skip pi and extension updates"
+        return
+    fi
+
+    info "Updating pi..."
+    pi update
+    info "Updating installed pi extension packages..."
+    pi update --extensions
+    success "pi and extension packages updated"
+}
+
 # ============================================================================
 # 13. Secrets file template
 # ============================================================================
@@ -685,8 +742,9 @@ main() {
     # Symlink configs
     stow_packages
 
-    # pi agent deps after stow (package.json lives under ~/.pi/agent)
+    # pi agent deps and updates after stow (config lives under ~/.pi/agent)
     setup_pi_agent
+    update_pi
 
     # Secrets
     setup_secrets

@@ -121,11 +121,31 @@ check_stow() {
 }
 
 check_yazi() {
+    local diagnostic=(yazi --debug)
     if command -v ya >/dev/null 2>&1 && ya env --help >/dev/null 2>&1; then
-        env YAZI_CONFIG_HOME="$ROOT/yazi/.config/yazi" ya env >/dev/null
-    else
-        env YAZI_CONFIG_HOME="$ROOT/yazi/.config/yazi" yazi --debug >/dev/null
+        diagnostic=(ya env)
     fi
+    # Yazi probes the terminal even for diagnostics. Give it a PTY so this
+    # check also works from CI, redirected shells, and coding-agent tools.
+    env YAZI_CONFIG_HOME="$ROOT/yazi/.config/yazi" python3 - "${diagnostic[@]}" <<'PY' >/dev/null
+import os
+import pty
+import sys
+
+output = bytearray()
+
+
+def read_output(fd):
+    data = os.read(fd, 65536)
+    output.extend(data)
+    return data
+
+
+status = os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], master_read=read_output))
+if status:
+    sys.stderr.buffer.write(output)
+sys.exit(status if status >= 0 else 128 - status)
+PY
 }
 
 check_nvim() {

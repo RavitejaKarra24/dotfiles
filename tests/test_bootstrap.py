@@ -176,6 +176,23 @@ exit "$FAILURES"
         self.assertFalse((self.fixture / "backup").exists())
 
     @unittest.skipUnless(shutil.which("stow"), "Stow is unavailable")
+    def test_absolute_directory_link_into_package_is_unfolded(self):
+        self.write("zsh/.config/tool/config", "managed\n")
+        self.write("zsh/.config/tool/nested/file", "nested\n")
+        source = self.repo / "zsh/.config/tool"
+        (self.home / ".config").mkdir()
+        (self.home / ".config/tool").symlink_to(source, target_is_directory=True)
+        result = self.run_function("install.sh", 'PACKAGES=(zsh); stow_packages "$TEST_TARGET"')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Unfolded directory link", result.stdout)
+        tool = self.home / ".config/tool"
+        self.assertFalse(tool.is_symlink())
+        self.assertTrue((tool / "config").is_symlink())
+        self.assertEqual((tool / "nested/file").read_text(), "nested\n")
+        self.assertEqual((source / "config").read_text(), "managed\n")
+        self.assertFalse((self.fixture / "backup").exists())
+
+    @unittest.skipUnless(shutil.which("stow"), "Stow is unavailable")
     def test_backup_refuses_unrelated_leaf_symlink(self):
         self.write("zsh/.zshrc", "managed\n")
         self.write("zsh/.other", "managed other\n")
@@ -188,6 +205,105 @@ exit "$FAILURES"
         self.assertEqual(external.read_text(), "external\n")
         self.assertEqual((self.home / ".other").read_text(), "original other\n")
         self.assertFalse((self.fixture / "backup").exists())
+
+    def test_yazi_diagnostic_has_terminal_and_preserves_failures(self):
+        diagnostic = r'''#!/bin/bash
+[[ "$*" == 'env --help' ]] && exit 0
+[[ -t 0 && -t 1 ]] || exit 2
+[[ "$YAZI_CONFIG_HOME" == "$EXPECTED_CONFIG" ]] || exit 3
+printf 'fixture diagnostic\n'
+exit "$DIAGNOSTIC_STATUS"
+'''
+        for executable in ("ya", "yazi"):
+            self.write(f"bin/{executable}", diagnostic).chmod(0o755)
+        for legacy in (False, True):
+            for status in (0, 7):
+                with self.subTest(legacy=legacy, status=status):
+                    command = f'''
+export PATH="$ROOT/bin:$PATH"
+export EXPECTED_CONFIG="$ROOT/yazi/.config/yazi"
+export DIAGNOSTIC_STATUS={status}
+'''
+                    if legacy:
+                        command += 'ya() { return 1; };\n'
+                    result = self.run_function("doctor.sh", command + "check_yazi")
+                    self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                    if status:
+                        self.assertIn("fixture diagnostic", result.stderr)
+
+    def test_pi_updates_propagate_failures_and_skip_missing_cli(self):
+        for failing in ("none", "update", "update --extensions"):
+            with self.subTest(failing=failing):
+                result = self.run_function("install.sh", f'''
+pi() {{
+    printf '%s\\n' "$*" >> "$TEST_TARGET/pi-calls"
+    [[ "$*" != {shlex.quote(failing)} ]]
+}}
+update_pi
+''')
+                expected = ["update"] if failing == "update" else ["update", "update --extensions"]
+                calls = self.home / "pi-calls"
+                self.assertEqual(calls.read_text().splitlines(), expected)
+                calls.unlink()
+                self.assertEqual(result.returncode == 0, failing == "none", result.stdout + result.stderr)
+        missing = self.run_function("install.sh", r'''
+command() {
+    if [[ "$1" == -v && "$2" == pi ]]; then return 1; fi
+    builtin command "$@"
+}
+update_pi
+''')
+        self.assertEqual(missing.returncode, 0, missing.stdout + missing.stderr)
+        self.assertIn("pi not found", missing.stdout)
+
+    def test_nvm_install_survives_exported_missing_nvm_dir(self):
+        # The stowed .zshrc exports NVM_DIR before ~/.nvm exists; the real nvm
+        # installer aborts in that state and would otherwise append to .zshrc.
+        result = self.run_function("install.sh", r'''
+HOME="$TEST_TARGET"
+export NVM_DIR="$HOME/.nvm"
+curl() {
+    cat <<'EOF'
+[ -d "$NVM_DIR" ] || { echo "NVM_DIR missing" >&2; exit 1; }
+[ "$PROFILE" = /dev/null ] || { echo "would edit profile" >&2; exit 1; }
+echo "nvm() { :; }" > "$NVM_DIR/nvm.sh"
+EOF
+}
+install_nvm
+install_nvm
+''')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue((self.home / ".nvm" / "nvm.sh").exists())
+        self.assertIn("NVM already installed", result.stdout)
+
+    def test_pi_updates_follow_setup_but_never_run_in_dry_run(self):
+        functions = (
+            "preflight show_dry_run install_xcode_cli install_homebrew install_brew_packages "
+            "disable_sketchybar_brew_service install_oh_my_zsh install_zsh_plugins "
+            "install_tpm install_vim_plug install_rust install_nvm install_bun install_pi "
+            "seed_local_configs stow_packages setup_pi_agent setup_secrets set_macos_defaults"
+        ).split()
+        stubs = "\n".join(
+            f'{name}() {{ echo {name} >> "$TEST_TARGET/steps"; }}' for name in functions
+        )
+        for dry_run in (False, True):
+            with self.subTest(dry_run=dry_run):
+                result = self.run_function("install.sh", stubs + f'''
+pi() {{ printf '%s\\n' "$*" >> "$TEST_TARGET/steps"; }}
+DRY_RUN={int(dry_run)}
+main
+''')
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                steps_file = self.home / "steps"
+                steps = steps_file.read_text().splitlines()
+                steps_file.unlink()
+                if dry_run:
+                    self.assertEqual(steps, ["preflight", "show_dry_run"])
+                else:
+                    setup = steps.index("setup_pi_agent")
+                    self.assertEqual(steps[setup + 1:setup + 4], [
+                        "update", "update --extensions", "setup_secrets",
+                    ])
 
     def test_pi_setup_installs_account_pool_from_separate_lockfile(self):
         package = self.write("pi/.pi/agent/package.json", "{}\n")
@@ -237,7 +353,7 @@ setup_pi_agent
         for name in ("settings.json", "mcp.json", "spark.json"):
             self.write(f"seeds/pi/{name}", (ROOT / "seeds/pi" / name).read_text())
         existing = self.write("pi/.pi/agent/settings.json", '{"local": true}\n')
-        result = self.run_function("install.sh", "seed_local_configs")
+        result = self.run_function("install.sh", 'HOME="$TEST_TARGET" seed_local_configs')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(existing.read_text(), '{"local": true}\n')
         for name in ("mcp.json", "spark.json"):
@@ -245,6 +361,26 @@ setup_pi_agent
                 (self.repo / "pi/.pi/agent" / name).read_bytes(),
                 (ROOT / "seeds/pi" / name).read_bytes(),
             )
+
+    def test_seeding_adopts_unlinked_live_config_from_home(self):
+        for name in ("settings.json", "mcp.json", "spark.json"):
+            self.write(f"seeds/pi/{name}", (ROOT / "seeds/pi" / name).read_text())
+        stale = self.write("pi/.pi/agent/settings.json", '{"stale": true}\n')
+        agent = self.home / ".pi/agent"
+        agent.mkdir(parents=True)
+        (agent / "settings.json").write_text('{"live": true}\n')
+        (agent / "mcp.json").write_text('{"live-mcp": true}\n')
+        result = self.run_function("install.sh", 'HOME="$TEST_TARGET" seed_local_configs')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(stale.read_text(), '{"live": true}\n')
+        self.assertEqual((self.repo / "pi/.pi/agent/mcp.json").read_text(), '{"live-mcp": true}\n')
+        self.assertEqual(
+            (self.fixture / "backup/pi/.pi/agent/settings.json").read_text(), '{"stale": true}\n'
+        )
+        self.assertEqual(
+            (self.repo / "pi/.pi/agent/spark.json").read_bytes(),
+            (ROOT / "seeds/pi/spark.json").read_bytes(),
+        )
 
     @unittest.skipUnless(shutil.which("stow"), "Stow is unavailable")
     def test_pi_stow_excludes_new_runtime_state_and_checker(self):
@@ -286,7 +422,6 @@ setup_pi_agent
         self.assertEqual((local / "dangling").readlink(), missing)
         self.assertFalse((local / "directory").is_symlink())
         self.assertEqual((local / "new").resolve(), (shared / "new").resolve())
-
 
 if __name__ == "__main__":
     unittest.main()
