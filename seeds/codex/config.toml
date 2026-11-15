@@ -7,7 +7,7 @@
 #
 # Update this file by hand when a setting is worth carrying to another Mac.
 
-model = "gpt-5.6-sol"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "high"
 service_tier = "default"
 approvals_reviewer = "auto_review"
@@ -28,9 +28,10 @@ realtimeVoiceScreenContextEnabled = true
 global = "ghostty"
 
 ################################################################################
-# Dynamic skill routing: keep every installed skill enabled and available for
-# explicit loading, but do not inject the full global catalog into every thread.
-# ~/.codex/AGENTS.md invokes the on-demand router before substantive work.
+# Dynamic routing uses current Pi/shared skills without injecting the full
+# global catalog. The router respects Pi exclusions and Codex disabled skills.
+# ~/.codex/AGENTS.md loads live Pi guidance and translates runtime-only features.
+# Optional machine-local pi_exa/rea MCP setup: see codex/README.md.
 ################################################################################
 
 [skills]

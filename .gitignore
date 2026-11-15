@@ -64,6 +64,8 @@ codex/.codex/*
 # config.toml stays ignored: Codex rewrites it constantly. Durable settings
 # live in seeds/codex/config.toml.
 !codex/.codex/keybindings.json
+!codex/.codex/pi-bridge/
+!codex/.codex/pi-bridge/**
 !codex/.codex/rules/
 codex/.codex/rules/*
 !codex/.codex/rules/default.rules
@@ -75,6 +77,10 @@ codex/.codex/skills/*
 !codex/.codex/skills/caveman/**
 !codex/.codex/skills/i-have-adhd/
 !codex/.codex/skills/i-have-adhd/**
+# Keep runtime artifacts ignored after the durable subtree exceptions above.
+codex/.codex/**/__pycache__/
+codex/.codex/**/*.pyc
+codex/.codex/**/node_modules/
 
 # pi coding agent — runtime / secrets (never commit)
 pi/.pi/agent/.env
