@@ -54,7 +54,6 @@ export function truncateAddress(address: string | PublicKey, chars = 4) {
 
 ## Token amounts
 
-> **Full spec:** The `number-formatting` skill (`skills/build/number-formatting/`) is the authoritative source for all number display rules — dynamic decimals, zero-subscript, abbreviations, sign policy, tiny markers, and copy behavior. The rules below are a quick summary. When in doubt, defer to `number-formatting`.
 
 1. **Use `font-mono tabular-nums`** so digits align vertically and don't jitter when they update.
 2. **Use dynamic decimals for display precision based on token price**, not hardcoded precision. Apply this only after converting raw units into the token's human-readable unit using the mint's on-chain decimals. The number-formatting spec computes display decimals as `ceil(-log10(threshold / tokenPriceUsd))` and clamps to context-appropriate ranges. See `number-formatting` references/formatting-spec.md for the full algorithm.

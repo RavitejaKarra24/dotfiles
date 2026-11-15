@@ -15,14 +15,17 @@ Each subagent is headless, has its own context window, cannot see the parent con
 
 Do not use models from the Anthropic provider even if one appears in the model list.
 
-Pi can use any model shown by `pi --list-models`. Prefer `provider/model-id`; a bare model id only works when unambiguous. Common picks in this environment:
+Pi can use any model shown by `pi --list-models`, but a listed model is not proof the account can call it. Prefer `provider/model-id`; a bare model id only works when unambiguous. Common picks in this environment (checked 2026-11-15):
 
-| Model                            | Recommended effort |
-| -------------------------------- | ------------------ |
-| inherited parent model (default) | inherited          |
-| `openai-codex/gpt-5.6-sol`       | `high`             |
-| `openai-codex/gpt-5.6-terra`     | `high`             |
-| `opencode/claude-fable-5`        | `medium`           |
+| Model                                    | Recommended effort | Use                                      |
+| ---------------------------------------- | ------------------ | ---------------------------------------- |
+| inherited parent model (default)         | inherited          | general work                             |
+| `openai-codex/gpt-6.1-sol`               | `high`             | strongest OpenAI coding model            |
+| `openai-codex/gpt-6.1-terra`             | `high`             | cheaper OpenAI alternative               |
+| `openrouter/deepseek/deepseek-v4-pro`    | `high`             | non-OpenAI, non-Anthropic seat (council) |
+| `opengateway/deepseek/deepseek-v4.1-flash-ultrafast` | `medium` | fast, cheap fallback                  |
+
+If a model fails with a quota, billing, or login error, report it and pick another row; do not retry the same model in a loop.
 
 **Thinking budgets:** `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. These map directly to pi thinking levels.
 
@@ -44,13 +47,13 @@ Requires Claude Code to be installed and authenticated.
 
 **Harness:** `codex`
 **Prompt nicknames:** “codex”, “Codex CLI”, “codex agent”, “codex subagent”
-**Best default:** `gpt-5.6-sol` with `high` effort for coding work. Do not use anything other than sol unless the user specifically asks for it.
+**Best default:** `gpt-6.1-sol` with `high` effort for coding work. Do not use anything other than sol unless the user specifically asks for it.
 
 | Model           | Recommended effort |
 | --------------- | ------------------ |
-| `gpt-5.6-sol`   | `high`             |
-| `gpt-5.6-terra` | `high`             |
-| `gpt-5.6-luna`  | `high`             |
+| `gpt-6.1-sol`   | `high`             |
+| `gpt-6.1-terra` | `high`             |
+| `gpt-6-luna`    | `high`             |
 
 **Thinking budgets accepted by the extension:** `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`. Codex maps these to the nearest effort supported by the selected model; `off`/`minimal` become `minimal`, while `max` becomes the highest extension-supported Codex effort.
 

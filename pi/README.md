@@ -9,7 +9,8 @@ Stow target: `~/.pi/agent/`
 ### Extensions
 
 - ask-user, background-terminals, copy-all, file-search (`fd`/`rg`), exa-search
-- git-info, model-info, subagents, ui-customization, workflows, shared helpers
+- git-info, model-info, subagents, ui-customization, shared helpers
+- workflows: kept in the repo but disabled in settings (`-extensions/workflows/index.ts`)
 - One-row footer: location/git/job status left, Codex account centered,
   context/cost/tokens-per-second right; model/provider stays above the editor
 - codex-accounts: pooled subscription routing, 5% reserve, private continuation checkpoints
@@ -18,13 +19,17 @@ Stow target: `~/.pi/agent/`
 ### Skills (pi-local, under `skills/`)
 
 - **Core (my-pi-setup):** `background-terminals`, `subagents`
-- **pi-skills:** brave-search, browser-tools, gccli, gdcli, gmcli, transcribe, vscode, youtube-transcript
-- **Android / Kotlin / mobile:** adaptive, android-_, appfunctions, camerax, compose-_, kotlin-_, navigation-3, play-_, r8-analyzer, styles, verified-email, …
+- **pi-skills:** browser-tools, gmcli, transcribe, vscode, youtube-transcript
+- **Android / Kotlin:** android-cli, android-intent-security, android-jetpack-compose, android-kotlin, android-native-dev, argent-android-emulator-setup, kotlin-testing
+
+Most skills set `disable-model-invocation: true`, so they stay out of the
+system prompt and load only via `/skill:<name>`.
 
 ### Shared skills
 
 Cross-agent skills live in the **`agents`** package (`~/.agents/skills/`).  
-`install.sh` links them into `~/.pi/agent/skills/` so pi sees them too.
+Pi discovers that directory natively, so they are not linked into
+`~/.pi/agent/skills/`.
 
 ### Other
 
@@ -39,7 +44,7 @@ Cross-agent skills live in the **`agents`** package (`~/.agents/skills/`).
 
 `./install.sh` stows `agents` + `pi`, installs
 `@earendil-works/pi-coding-agent` if needed, runs `npm ci` in the unified
-workspace, links shared skills, and installs only allowlisted skill
+workspace, and installs only allowlisted skill
 dependencies from lockfiles.
 
 Manual:
@@ -54,14 +59,8 @@ cd "$(dirname "$(realpath ~/.pi/agent/package.json)")" && npm ci
 # The account pool keeps its own locked SDK/dependencies.
 cd ~/.dotfiles/pi/.pi/agent/extensions/codex-accounts
 npm ci --ignore-scripts --no-fund --no-audit
-# link shared skills into pi (or re-run install.sh setup)
-for s in ~/.agents/skills/*; do
-  name=$(basename "$s")
-  dest=~/.pi/agent/skills/"$name"
-  [ -e "$dest" ] || ln -s "../../../.agents/skills/$name" "$dest"
-done
 # optional reviewed skill package deps
-cd ~/.pi/agent/skills/pi-skills/brave-search
+cd ~/.pi/agent/skills/pi-skills/browser-tools
 npm ci --ignore-scripts --no-fund --no-audit
 # Export EXA_API_KEY before launching Pi, or add it to ~/.pi/agent/.env
 ```

@@ -1,7 +1,7 @@
 ---
 name: skill-creator
 description: Create or improve a new skill (SKILL.md) interactively.
-
+disable-model-invocation: true
 ---
 
 # Skill Creator

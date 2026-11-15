@@ -90,7 +90,7 @@ def main():
         "browser-tools",
         "skill-router",
         "hatch-pet",
-        "design-taste",
+        "council",
     ]:
         matches = [skill for skill in skills if skill.get("name") == name]
         print(

@@ -116,12 +116,11 @@ exit "$FAILURES"
         self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
 
     @unittest.skipUnless(shutil.which("gitleaks"), "Gitleaks is unavailable")
-    def test_secret_allowlist_is_limited_to_one_placeholder_and_path(self):
-        example = "agents/.agents/skills/colosseum-copilot/SKILL.md"
+    def test_secret_config_allowlists_nothing(self):
         cases = [
-            (example, "TOKEN_VALUE", 0),
+            ("agents/.agents/skills/example/SKILL.md", "TOKEN_VALUE", 1),
             ("other.md", "TOKEN_VALUE", 1),
-            (example, "synth3tic_validati0n_t0ken_ABCD1234", 1),
+            ("other.md", "synth3tic_validati0n_t0ken_ABCD1234", 1),
         ]
         for relative, token, expected in cases:
             with self.subTest(path=relative, expected=expected):
@@ -314,7 +313,6 @@ main
         result = self.run_function("install.sh", r'''
 HOME="$TEST_TARGET"
 npm() { printf '%s|%s\n' "$PWD" "$*" >> "$TEST_TARGET/npm-calls"; }
-link_pi_shared_skills() { :; }
 install_pi_skill_deps() { :; }
 setup_pi_agent
 ''')
@@ -335,7 +333,6 @@ setup_pi_agent
         command = r'''
 HOME="$TEST_TARGET"
 npm() { :; }
-link_pi_shared_skills() { :; }
 install_pi_skill_deps() { :; }
 setup_pi_agent
 '''
@@ -404,24 +401,29 @@ setup_pi_agent
             self.assertFalse((self.home / ".pi/agent" / name).exists())
         self.assertFalse((self.home / "scripts").exists())
 
-    def test_shared_skills_preserve_local_overrides(self):
-        shared = self.home / ".agents/skills"
-        local = self.home / ".pi/agent/skills"
-        local.mkdir(parents=True)
-        for name in ("custom", "dangling", "directory", "new"):
-            (shared / name).mkdir(parents=True)
-        custom = self.fixture / "custom-skill"
-        custom.mkdir()
-        missing = self.fixture / "missing-skill"
-        (local / "custom").symlink_to(custom, target_is_directory=True)
-        (local / "dangling").symlink_to(missing, target_is_directory=True)
-        (local / "directory").mkdir()
-        result = self.run_function("install.sh", 'link_pi_shared_skills "$TEST_TARGET/.agents/skills" "$TEST_TARGET/.pi/agent/skills"')
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual((local / "custom").readlink(), custom)
-        self.assertEqual((local / "dangling").readlink(), missing)
-        self.assertFalse((local / "directory").is_symlink())
-        self.assertEqual((local / "new").resolve(), (shared / "new").resolve())
+    def test_skill_policy_detects_and_restores_stripped_flag(self):
+        skill = self.write(
+            "skills/example/SKILL.md",
+            "---\nname: example\ndescription: An example.\nuser-invocable: false\n---\n\nBody.\n",
+        )
+        policy = self.write("policy.txt", "# comment\nexample\n")
+        command = ["python3", str(ROOT / "skill-policy.py"), "--policy", str(policy),
+                   "--root", str(self.repo / "skills")]
+        check = subprocess.run(command, text=True, capture_output=True)
+        self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+        self.assertIn("model-visible", check.stdout)
+        applied = subprocess.run([*command, "--apply"], text=True, capture_output=True)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+        self.assertEqual(
+            skill.read_text(),
+            "---\nname: example\ndescription: An example.\ndisable-model-invocation: true\n---\n\nBody.\n",
+        )
+        self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        policy.write_text("example\nmissing-skill\n")
+        missing = subprocess.run(command, text=True, capture_output=True)
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("missing-skill", missing.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -8,6 +8,7 @@ description: >
   style", or wants to show status/content that appears to emerge from the hardware notch. This
   covers the NSPanel setup, the NotchShape with concave Bezier ear curves, screen positioning
   math, spring animations, and show/hide choreography.
+disable-model-invocation: true
 ---
 
 # macOS Notch UI (Dynamic Island Style)

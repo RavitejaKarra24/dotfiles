@@ -2,6 +2,7 @@
 name: impeccable
 description: "Specialist design critique, redesign, or craft iteration for frontend UI, including explicit Impeccable commands. Use for deliberate visual/UX refinement, not routine engineering baseline work. Scoped reviews stay read-only and do not require initialization."
 version: 3.9.1
+disable-model-invocation: true
 ---
 
 ## Scope and precedence

@@ -1,6 +1,7 @@
 ---
 name: transcribe
 description: Local speech-to-text transcription on Apple Silicon macOS. Supports wav directly and other audio formats via ffmpeg.
+disable-model-invocation: true
 ---
 
 # Transcribe

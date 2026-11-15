@@ -1,6 +1,7 @@
 ---
 name: brand-design
 description: "Opt-in brand palette, typography, and tone selection with visual previews. Use when the user explicitly requests brand design, palette generation, choosing brand colors, or re-theming. Do not trigger merely because frontend work starts or brand.md is absent. Apply and persist only approved choices."
+disable-model-invocation: true
 ---
 
 ## Scope and precedence
@@ -10,7 +11,7 @@ Read [the shared frontend policy](../frontend-design-guidelines/references/scope
 
 # Brand Design
 
-Turn a project from "unthemed shadcn default" into something with real identity. This skill runs the full brand pass: palette, typography, gradients, tone/voice. Pairs with `scaffold-project` (runs after it) and `frontend-design-guidelines` (which reads the `brand.md` this skill writes).
+Turn a project from "unthemed shadcn default" into something with real identity. This skill runs the full brand pass: palette, typography, gradients, tone/voice. Pairs with `frontend-design-guidelines` (which reads the `brand.md` this skill writes).
 
 ## When to fire this skill
 

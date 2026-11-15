@@ -5,6 +5,7 @@ license: MIT
 metadata:
   author: web-quality-skills
   version: "1.0"
+disable-model-invocation: true
 ---
 
 # Web quality audit
@@ -165,8 +166,4 @@ When performing an audit, structure findings as:
 ## References
 
 For detailed guidelines on specific areas:
-- [Performance Optimization](../performance/SKILL.md)
-- [Core Web Vitals](../core-web-vitals/SKILL.md)
 - [Accessibility](../accessibility/SKILL.md)
-- [SEO](../seo/SKILL.md)
-- [Best Practices](../best-practices/SKILL.md)

@@ -1,0 +1,55 @@
+# Skills that load only by name (/skill:<name>), never automatically.
+# skill-policy.py --check verifies each one sets `disable-model-invocation: true`;
+# --apply restores the flag, e.g. after `npx skills update` replaced a SKILL.md.
+# Skills not listed here stay visible to the model.
+
+# Swift / macOS
+macos-auto-update
+macos-notch-ui
+macos-release
+raviteja-ipad-install
+swiftui-performance-audit
+swiftui-pro
+
+# Web / design
+accessibility
+brand-design
+frontend-design
+impeccable
+improve-ui
+page-load-animations
+shadcn
+vercel-react-best-practices
+web-quality-audit
+
+# Android
+android-cli
+android-intent-security
+android-jetpack-compose
+android-kotlin
+argent-android-emulator-setup
+kotlin-testing
+
+# Workflow
+blast-radius
+correct
+council
+create-verify-skill
+file-pr
+improve-codebase-architecture
+leaving-pr-comments
+tdd
+
+# Other
+api-and-interface-design
+caveman
+cso
+find-skills
+gmcli
+i-have-adhd
+learn
+mcp-builder
+skill-creator
+transcribe
+vscode
+youtube-transcript

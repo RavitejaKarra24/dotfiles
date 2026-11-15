@@ -1,8 +1,8 @@
 ---
 name: shadcn
 description: Add, compose, style, and debug shadcn/ui components. Use when working with components.json, shadcn init, or building React UI with shadcn.
-user-invocable: false
 allowed-tools: Bash(npx shadcn@latest *), Bash(pnpm dlx shadcn@latest *), Bash(bunx --bun shadcn@latest *)
+disable-model-invocation: true
 ---
 
 # shadcn/ui

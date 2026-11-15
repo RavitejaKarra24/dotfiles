@@ -2,6 +2,7 @@
 name: mcp-builder
 description: Design and build high-quality MCP servers (Python FastMCP or TypeScript MCP SDK).
 license: Complete terms in LICENSE.txt
+disable-model-invocation: true
 ---
 
 # MCP Server Development Guide

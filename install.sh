@@ -488,39 +488,8 @@ install_pi() {
     success "pi installed"
 }
 
-# Link shared ~/.agents/skills into ~/.pi/agent/skills (pi-local skills take priority)
-link_pi_shared_skills() {
-    local agents_skills="${1:-$HOME/.agents/skills}"
-    local pi_skills="${2:-$HOME/.pi/agent/skills}"
-
-    if [ ! -d "$agents_skills" ]; then
-        warn "No ~/.agents/skills (stow agents package first); skip pi skill links"
-        return
-    fi
-
-    mkdir -p "$pi_skills"
-
-    local linked=0
-    local skipped=0
-    local name target dest
-
-    for target in "$agents_skills"/*; do
-        [ -e "$target" ] || continue
-        name="$(basename "$target")"
-        dest="$pi_skills/$name"
-
-        # Pi-local skills take priority, including custom or dangling symlinks.
-        if [ -e "$dest" ] || [ -L "$dest" ]; then
-            skipped=$((skipped + 1))
-            continue
-        fi
-
-        ln -s "../../../.agents/skills/$name" "$dest"
-        linked=$((linked + 1))
-    done
-
-    success "pi shared skills: linked=$linked kept/skipped=$skipped"
-}
+# Pi discovers ~/.agents/skills natively, so shared skills are not linked into
+# ~/.pi/agent/skills; that directory holds only pi-local skills.
 
 # Install only reviewed, explicitly enabled skill packages.
 install_pi_skill_deps() {
@@ -533,7 +502,6 @@ install_pi_skill_deps() {
     fi
 
     local approved=(
-        "pi-skills/brave-search"
         "pi-skills/browser-tools"
         "pi-skills/youtube-transcript"
     )
@@ -582,7 +550,6 @@ setup_pi_agent() {
         (cd "$accounts_dir" && npm ci --ignore-scripts --no-fund --no-audit)
     fi
 
-    link_pi_shared_skills
     install_pi_skill_deps
 
     if [ ! -f "$agent_dir/.env" ] && [ -f "$agent_dir/.env.example" ]; then

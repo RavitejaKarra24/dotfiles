@@ -6,6 +6,7 @@ description: |
   "prune stale learnings", "export learnings", or "remember this".
   Proactively suggest when the user asks about past patterns or wonders
   "didn't we fix this before?"
+disable-model-invocation: true
 ---
 
 

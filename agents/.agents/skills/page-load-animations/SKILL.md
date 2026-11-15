@@ -1,6 +1,7 @@
 ---
 name: page-load-animations
 description: "Targeted Motion/framer-motion recipes for requested entrance choreography, stagger, popups, filter transitions, live-data motion, or fixing existing janky animation. Not an automatic step for page components or static content. Use only when motion serves a defined purpose; require visible defaults and reduced-motion support."
+disable-model-invocation: true
 ---
 
 ## Scope and precedence
@@ -109,7 +110,6 @@ If the user asks "what spring config for X?" or "how do I animate Y?", answer di
 ## Integration with Other Skills
 
 - **`frontend-design-guidelines`** — the general UI skill. It delegates framer-motion work to this skill. When both fire, `animation.md` baseline rules are authoritative for constraints; this skill is authoritative for implementation recipes.
-- **`number-formatting`** — for live-updating number displays, use `number-formatting` for the formatting spec and this skill for the rolling-digit animation pattern.
 - **`brand-design`** — brand colors may affect animation color choices (positive/negative indicators, accent highlights).
 
 ## Resources
@@ -127,7 +127,6 @@ If the user asks "what spring config for X?" or "how do I animate Y?", answer di
 ### Cross-skill references
 
 - [Baseline animation constraints](../frontend-design-guidelines/references/animation.md) — duration, easing, reduced motion, and rendering cost
-- `number-formatting` — for number display rules (formatting, not animation)
 
 ## Quick Start
 

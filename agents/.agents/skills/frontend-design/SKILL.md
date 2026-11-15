@@ -2,6 +2,7 @@
 name: frontend-design
 description: "Distinctive art direction for a requested new visual concept, landing page, or creative frontend. Use when the brief calls for a deliberate visual identity, not routine component implementation or preservation-only edits."
 license: Complete terms in LICENSE.txt
+disable-model-invocation: true
 ---
 
 ## Scope and precedence

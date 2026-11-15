@@ -2,9 +2,9 @@
 name: android-kotlin
 description: Android Kotlin development with Coroutines, Jetpack Compose, Hilt, and MockK testing
 when-to-use: When working on Android Kotlin source files
-user-invocable: false
 paths: ["**/*.kt", "**/*.kts", "android/**", "**/build.gradle.kts"]
 effort: medium
+disable-model-invocation: true
 ---
 
 # Android Kotlin Skill

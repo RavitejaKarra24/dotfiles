@@ -1,7 +1,7 @@
 ---
 name: find-skills
 description: Discover and install agent skills from the open skills ecosystem when the user asks for a capability.
-
+disable-model-invocation: true
 ---
 
 # Find Skills

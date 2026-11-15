@@ -12,6 +12,7 @@ metadata:
   - knowledge base
   - project creation
   - screenshots
+disable-model-invocation: true
 ---
 # Android CLI Specialist
 

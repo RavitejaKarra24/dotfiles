@@ -1,6 +1,7 @@
 ---
 name: youtube-transcript
 description: Fetch transcripts from YouTube videos for summarization and analysis.
+disable-model-invocation: true
 ---
 
 # YouTube Transcript

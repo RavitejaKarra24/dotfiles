@@ -203,6 +203,7 @@ run_check "JSON files" check_json
 run_check "TOML files" check_toml
 run_check "Lua files" check_lua
 run_check "Stow simulation excludes runtime trees" check_stow
+run_check "Call-by-name skill policy" python3 "$ROOT/skill-policy.py"
 
 if command -v yazi >/dev/null 2>&1; then
     run_check "Yazi application config" check_yazi

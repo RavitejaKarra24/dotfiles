@@ -7,6 +7,7 @@ description: >
   SUFeedURL, EdDSA signing, or update notifications. This covers the full setup: adding the Sparkle
   SPM dependency, creating the UpdaterManager singleton, wiring it into the app delegate and UI,
   configuring Info.plist, and generating the initial appcast.xml.
+disable-model-invocation: true
 ---
 
 # Sparkle Auto-Update for macOS Apps

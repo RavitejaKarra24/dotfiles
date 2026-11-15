@@ -7,11 +7,21 @@ When working in typescript:
 
 When working in svelte(kit):
 
-- use modern svelte practices, reference the svelte best practicies skill when writing .svelte file code
+- use modern svelte practices when writing .svelte file code
 
 In general:
 
 - when asking questions, ask them one at a time
+
+## Engineering principles
+
+- Name the data shape first. Get the core types right so the logic that follows is obvious.
+- Fix root causes: trace a symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.
+- Subtract before you add: prefer deleting code and the smallest change that solves the problem. Add no abstraction or layer without a second real caller.
+- If a "which approach" question can be settled by running something (a quick prototype, a measurement, a repro), run it instead of asking. Ask only about product or preference calls.
+- When the user corrects the same mistake twice, encode it as a type, check, or test rather than another instruction (`/skill:correct`).
+- For GUI apps, prove a change by launching the build and driving it: use the project's `verify-<app>` skill when one exists, or suggest `/skill:create-verify-skill`.
+- Call-by-name skills worth suggesting when they fit: `/skill:council` (multi-model review), `/skill:blast-radius`, `/skill:tdd`, `/skill:file-pr`.
 
 ## Task scope and verification
 

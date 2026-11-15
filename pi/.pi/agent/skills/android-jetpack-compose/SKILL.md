@@ -1,6 +1,5 @@
 ---
 name: android-jetpack-compose
-user-invocable: false
 description: Use when building Android UIs with Jetpack Compose, managing state with remember/mutableStateOf, or implementing declarative UI patterns.
 allowed-tools:
   - Read
@@ -9,6 +8,7 @@ allowed-tools:
   - Bash
   - Grep
   - Glob
+disable-model-invocation: true
 ---
 
 # Android - Jetpack Compose

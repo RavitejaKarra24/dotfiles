@@ -1,6 +1,7 @@
 ---
 name: argent-android-emulator-setup
 description: Set up and connect to an Android emulator using argent MCP tools. Use when starting a new session on Android, booting an emulator, getting a device serial, or before any UI interaction task.
+disable-model-invocation: true
 ---
 
 ## Capability boundary

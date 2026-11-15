@@ -37,7 +37,9 @@ def main():
         .resolve()
     )
     settings = router.read_config(pi / "settings.json")
-    roots = [pi / "skills"]
+    # Pi discovers ~/.agents/skills natively; shared skills are not linked
+    # into pi/skills, so include that root directly.
+    roots = [pi / "skills", Path.home() / ".agents/skills"]
     for entry in settings.get("skills", []):
         if isinstance(entry, str) and entry and not entry.startswith(("-", "!")):
             roots.append(router.resource_path(entry.removeprefix("+"), pi))

@@ -5,7 +5,7 @@
 
 Animate real-time changing values: rolling number digits, SVG chart morphs, donut reveals, and live data feeds. The key insight is that mount animations and update animations need completely different timing — dramatic for the first appearance, subtle for subsequent changes.
 
-> **Number formatting:** For decimal precision, zero-subscript, abbreviations, and `tabular-nums`, see the `number-formatting` skill. This file covers the animation of numbers, not their formatting.
+> This file covers the animation of numbers, not their formatting.
 
 ## When to Use
 

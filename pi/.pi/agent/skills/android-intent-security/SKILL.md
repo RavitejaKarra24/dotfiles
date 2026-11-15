@@ -22,6 +22,7 @@ metadata:
   - sanitizer
   - Vulnerability
   - Best Practices
+disable-model-invocation: true
 ---
 
 This skill provides guidelines and patterns to secure Android components

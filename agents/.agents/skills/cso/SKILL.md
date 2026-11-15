@@ -9,6 +9,7 @@ description: |
   scan, 2/10 bar). Use when a user says "security audit", "threat model", "pentest review",
   "OWASP", "CSO review", "check for vulnerabilities", or "is my code secure".
 allowed-tools: read rg fd bash write search scrape
+disable-model-invocation: true
 ---
 
 

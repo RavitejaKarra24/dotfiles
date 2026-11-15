@@ -7,6 +7,7 @@ description: >
   Sparkle signing, notarization, archiving, or anything related to distributing a new version of
   their macOS app. This covers the full release pipeline: archive, notarize, export, create DMG,
   sign with Sparkle EdDSA, update appcast.xml, git push, and GitHub release creation.
+disable-model-invocation: true
 ---
 
 # Release macOS App

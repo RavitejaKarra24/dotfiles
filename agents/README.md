@@ -2,7 +2,7 @@
 
 Shared agent skills at `~/.agents/skills/`.
 
-Used by pi (via symlinks under `~/.pi/agent/skills/`), Claude Code, Codex, Grok, and other tools that read the agents skills directory.
+Used by pi (which discovers `~/.agents/skills/` natively), Claude Code, Codex, Grok, and other tools that read the agents skills directory.
 
 ## Fresh machine
 
@@ -12,7 +12,11 @@ Stowed by `./install.sh` (package `agents`). Manual:
 stow -d ~/.dotfiles -t ~ --no-folding agents
 ```
 
-Pi setup then links these into `~/.pi/agent/skills/` (see `install.sh` `link_pi_shared_skills`).
+Most skills set `disable-model-invocation: true`, so pi keeps them out of the
+system prompt and loads them only via `/skill:<name>`.
+The list lives in `../skill-policy.txt`. `doctor.sh` checks it. After
+`npx skills update` (which rewrites SKILL.md files), run
+`./skill-policy.py --apply` from the repo root to restore the flags.
 
 ## Not tracked
 

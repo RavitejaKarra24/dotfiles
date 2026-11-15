@@ -4,6 +4,7 @@ description: >
   Ultra-compressed communication mode that cuts output tokens while keeping
   technical accuracy. Levels: lite, full, ultra and the wenyan variants. Use for
   explicit /caveman, "caveman mode", or "talk like caveman" requests only.
+disable-model-invocation: true
 ---
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
