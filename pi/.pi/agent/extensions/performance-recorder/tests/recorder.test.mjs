@@ -688,14 +688,14 @@ test("reviewed current models remain measurable without allowing arbitrary ident
   const collector = createCollector((row) => rows.push(row));
   collector.model("openai-codex-personal", "gpt-6.1-sol");
   collector.model("xai", "grok-4.6");
-  collector.model("google", "gemini-3.5-flash");
+  collector.model("openai-codex", "gpt-6.2-sol");
   collector.model(CANARY, `gpt-6.1-sol-${CANARY}`);
   assert.deepEqual(
     rows.map(({ provider, model }) => ({ provider, model })),
     [
       { provider: "openai-codex", model: "gpt-6.1-sol" },
       { provider: "xai", model: "grok-4.6" },
-      { provider: "google", model: "gemini-3.5-flash" },
+      { provider: "openai-codex", model: "gpt-6.2-sol" },
       { provider: "other", model: "other" },
     ],
   );

@@ -32,8 +32,6 @@ const PROVIDERS = [
   "anthropic",
   "openai",
   "openai-codex",
-  "google",
-  "google-vertex",
   "amazon-bedrock",
   "azure",
   "openrouter",
@@ -48,6 +46,7 @@ const PROVIDERS = [
 const MODELS = [
   // Reviewed public identifiers used in the saved-history audit. Unknown/custom
   // identifiers still map to "other"; never persist arbitrary model strings.
+  "gpt-6.2-sol",
   "gpt-6.1-sol",
   "gpt-6-sol",
   "gpt-6-astra",
@@ -58,9 +57,6 @@ const MODELS = [
   "grok-4.5",
   "grok-4.6",
   "grok-3-mini",
-  "gemini-3.1-flash-lite-preview",
-  "gemini-3.5-flash",
-  "gemini-3.1-pro-preview",
   "openrouter/free",
   "stealth/ox-alpha",
   "stealth/union-alpha",
@@ -83,10 +79,6 @@ const MODELS = [
   "gpt-4o",
   "o3",
   "o4-mini",
-  "gemini-2.5-pro",
-  "gemini-2.5-flash",
-  "gemini-3-pro-preview",
-  "gemini-3-flash-preview",
 ] as const;
 const STOP_REASONS = [
   "stop",
