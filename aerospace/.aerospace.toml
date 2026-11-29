@@ -1,10 +1,10 @@
 # AeroSpace config — managed via Stow from ~/.dotfiles/aerospace
 # Docs: https://nikitabobko.github.io/AeroSpace/guide
 #
-# Caps Lock (Karabiner) = Meh: cmd + ctrl + alt
+# Meh = cmd + ctrl + alt
 #   Meh + hjkl         → focus window
 #   Meh + Shift + hjkl → move window
-#   (frees plain Ctrl for nvim/tmux)
+#   (frees plain Ctrl for nvim)
 
 config-version = 2
 

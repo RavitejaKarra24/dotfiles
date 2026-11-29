@@ -279,7 +279,7 @@ install_nvm
         functions = (
             "preflight show_dry_run install_xcode_cli install_homebrew install_brew_packages "
             "disable_sketchybar_brew_service install_oh_my_zsh install_zsh_plugins "
-            "install_tpm install_vim_plug install_rust install_nvm install_bun install_pi "
+            "install_nvm install_bun install_pi "
             "seed_local_configs stow_packages setup_pi_agent setup_secrets set_macos_defaults"
         ).split()
         stubs = "\n".join(

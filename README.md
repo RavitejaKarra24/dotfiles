@@ -48,9 +48,6 @@ each project so dependency changes, lockfiles, and tests stay together.
 | `nvim/` | Neovim (Lazy, LSP, FFF, oil, gitsigns, …) |
 | `ghostty/` | Ghostty terminal |
 | `wezterm/` | WezTerm terminal |
-| `tmux/` | Terminal multiplexer |
-| `karabiner/` | Caps Lock → Meh / Escape |
-| `neru/` | Neru mouseless pointer control (hints, grid, scroll) on Hyper+* |
 | `sketchybar/` | macOS status bar |
 | `lazygit/` | Git TUI + delta |
 | `git/` | Global gitconfig (delta, aliases) |
@@ -58,7 +55,7 @@ each project so dependency changes, lockfiles, and tests stay together.
 | `btop/` | System monitor |
 | `pi/` | pi coding agent global config (`~/.pi/agent`) — extensions, themes, pi-local skills |
 | `codex/` | Codex config (`~/.codex`) — settings, instructions, keybindings, rules, skill router |
-| `agents/` | Shared agent skills (`~/.agents/skills`) used by pi, Claude, Codex, Grok, … |
+| `agents/` | Shared agent skills (`~/.agents/skills`) used by pi, Claude, Codex, … |
 | `seeds/` | Durable settings for the app-rewritten config files (see below) |
 | `Brewfile` | All Homebrew packages/casks |
 | `install.sh` | Safe bootstrap: preflight, Brew, Stow, dependencies |
@@ -87,7 +84,7 @@ The seeds hold the settings worth carrying to another Mac. `install.sh` copies a
 **yabai + skhd were removed.** Window management is **AeroSpace** only.
 
 - Config: `aerospace/.aerospace.toml`
-- Caps Lock (via Karabiner) = **Meh** (`cmd + ctrl + alt`); alone = Escape
+- **Meh** = `cmd + ctrl + alt`
 - **Meh + hjkl** → focus window
 - **Meh + Shift + hjkl** → move window
 - **Alt + 1–9 / B E M N P T V** → workspaces
@@ -106,9 +103,7 @@ of SketchyBar startup.
 | Added / primary | Removed / replaced |
 |-----------------|--------------------|
 | AeroSpace (tiling WM) | yabai, skhd |
-| `fastfetch` | `neofetch` |
 | `git-delta` | — |
-| `ctop` | — |
 
 ## Git + lazygit
 
@@ -124,8 +119,8 @@ of SketchyBar startup.
 - Single fzf init; larger history (5000) with Atuin primary
 - Conditional Anaconda PATH
 - `EDITOR` / `VISUAL` = nvim
-- Aliases: `n` (nvim), `lg` (lazygit), `bt` (btop), `gq` (ghq + fzf)
-- PATH for Grok, Antigravity, local npm, Homebrew
+- Aliases: `n` (nvim), `lg` (lazygit), `bt` (btop)
+- PATH for Antigravity, local npm, Homebrew
 
 ## Neovim (summary of recent plugin work)
 
@@ -146,7 +141,6 @@ Full map: [`nvim/.config/nvim/README.md`](nvim/.config/nvim/README.md).
 
 - **Ghostty**: deep_ocean palette (was coolnight)
 - **btop**: v1.4.7 options (GPU graphs, presets, mouse, etc.)
-- **Karabiner**: Caps hold = Meh; alone = Escape (for AeroSpace)
 
 ## pi coding agent
 

@@ -435,7 +435,7 @@ else
 fi
 
 if has pipx; then
-    run_step "Update pipx-managed tools (calcure, etc.)" pipx upgrade-all
+    run_step "Update pipx-managed tools" pipx upgrade-all
 else
     skip_step "pipx-managed tools" "pipx not installed"
 fi

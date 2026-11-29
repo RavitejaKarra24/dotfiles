@@ -27,6 +27,3 @@ node_modules
 # Generated and machine-specific files
 (^|/)nvim\.log$
 (^|/)\.luarc\.json$
-(^|/)fish_variables$
-(^|/)fish_history$
-(^|/)\.spotify_token_cache.*$

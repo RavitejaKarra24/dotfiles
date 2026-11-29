@@ -6,11 +6,8 @@
 # Taps
 # ============================================================================
 tap "anomalyco/tap"
-tap "caarlos0/tap"
 tap "felixkratz/formulae"
 tap "nikitabobko/tap"
-tap "pear-devs/pear"
-tap "y3owk1n/tap"
 
 # ============================================================================
 # CLI Tools - Core
@@ -18,29 +15,20 @@ tap "y3owk1n/tap"
 brew "bash"
 brew "bat"                        # Better cat
 brew "btop"                       # System monitor
-brew "ctop"                       # Container monitor
 brew "cmake"
 brew "eza"                        # Better ls
 brew "fd"                         # Better find
 brew "fzf"                        # Fuzzy finder
 brew "gh"                         # GitHub CLI
-brew "ghq"                        # Git repo manager
 brew "go"
 brew "jq"                         # JSON processor
-brew "lua"
-brew "lua-language-server"
-brew "ncdu"                       # Disk usage analyzer
 brew "neovim"                     # Editor
 brew "node"
 brew "pipx"
-brew "rbenv"                      # Ruby version manager
 brew "ripgrep"                    # Better grep
-brew "ruby"
 brew "shellcheck"                 # Shell static analysis
 brew "shfmt"                      # Shell formatter
 brew "stow"                       # Symlink manager (for this dotfiles repo)
-brew "stylua"                     # Lua formatter
-brew "tmux"                       # Terminal multiplexer
 brew "tree"
 brew "yazi"                       # File manager TUI
 brew "zoxide"                     # Better cd
@@ -50,46 +38,22 @@ brew "zoxide"                     # Better cd
 # ============================================================================
 brew "atuin"                      # Shell history
 brew "cmatrix"                    # Matrix screensaver
-brew "ffmpeg"
 brew "exiftool"                   # Yazi metadata opener
-brew "figlet"                     # ASCII art text
 brew "gmp"
-brew "httpie"                     # Better curl
-brew "imagemagick"
-brew "kind"                       # Kubernetes in Docker
 brew "lazygit"                    # Git TUI
-brew "maven"
-brew "mpv"                        # Media player
 brew "mediainfo"                  # Yazi media metadata
-brew "mysql"
-brew "fastfetch"                  # System info
 brew "git-delta"                  # Better git diffs
-brew "nowplaying-cli"             # Show current playing track
-brew "openjdk"
 brew "openssl@3"
 brew "pkgconf"
-brew "poppler"
-brew "python-tk@3.12"
-brew "redis"
-brew "ruff"                       # Python linting and formatting
-brew "sevenzip"
-brew "speedtest-go"
-brew "spotify_player"             # Spotify TUI
-brew "sqlx-cli"
 brew "switchaudio-osx"            # Audio output switcher
-brew "tesseract"                  # OCR
-brew "terminal-notifier"          # Pomodoro desktop notifications
-brew "tlrc"                       # TLDR pages
 brew "yarn", link: false
 brew "libyaml"
-brew "gemini-cli"
 brew "gitleaks"                   # Secret scanning
 
 # ============================================================================
 # Third-party CLI Tools
 # ============================================================================
 brew "anomalyco/tap/opencode"
-brew "caarlos0/tap/timer"         # Pomodoro timer
 brew "felixkratz/formulae/sketchybar"  # macOS status bar
 
 # ============================================================================
@@ -98,12 +62,7 @@ brew "felixkratz/formulae/sketchybar"  # macOS status bar
 cask "nikitabobko/tap/aerospace"  # Tiling WM
 cask "codex"
 cask "ghostty"                    # Terminal emulator
-cask "y3owk1n/tap/neru-nightly"   # Keyboard-driven mouseless pointer control
-cask "ubersicht"                  # Desktop widgets
 cask "wezterm"                    # Terminal emulator
-# Formerly th-ch/youtube-music; upstream renamed the project to Pear Desktop
-# and deleted the old tap (th-ch/homebrew-youtube-music now 404s).
-cask "pear-devs/pear/pear-desktop"
 
 # ============================================================================
 # Fonts

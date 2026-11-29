@@ -48,9 +48,8 @@ error() { echo -e "${RED}[ERROR]${NC} $1"; }
 trap 'error "Failed at line $LINENO: $BASH_COMMAND"' ERR
 
 PACKAGES=(
-    zsh bash git wezterm vim tmux nvim ghostty karabiner aerospace
-    sketchybar lazygit yazi btop fish atuin spotify-player calcure
-    zed agents codex pi neru
+    zsh bash git wezterm nvim ghostty aerospace sketchybar lazygit
+    yazi btop atuin zed agents codex pi
 )
 STOW_ARGS=(
     --no-folding
@@ -229,49 +228,7 @@ install_zsh_plugins() {
 }
 
 # ============================================================================
-# 6. Tmux Plugin Manager (TPM)
-# ============================================================================
-install_tpm() {
-    if [ -d "$HOME/.tmux/plugins/tpm" ]; then
-        success "TPM already installed"
-    else
-        info "Installing Tmux Plugin Manager..."
-        git clone https://github.com/tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
-        success "TPM installed (run prefix + I inside tmux to install plugins)"
-    fi
-}
-
-# ============================================================================
-# 7. Vim-Plug
-# ============================================================================
-install_vim_plug() {
-    if [ -f "$HOME/.vim/autoload/plug.vim" ]; then
-        success "vim-plug already installed"
-    else
-        info "Installing vim-plug..."
-        curl -fLo "$HOME/.vim/autoload/plug.vim" --create-dirs \
-            https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-        success "vim-plug installed"
-    fi
-}
-
-# ============================================================================
-# 8. Rust (via rustup)
-# ============================================================================
-install_rust() {
-    if command -v rustup &>/dev/null; then
-        success "Rust already installed"
-    else
-        info "Installing Rust via rustup..."
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-        # shellcheck source=/dev/null
-        source "$HOME/.cargo/env"
-        success "Rust installed"
-    fi
-}
-
-# ============================================================================
-# 9. NVM (Node Version Manager)
+# 6. NVM (Node Version Manager)
 # ============================================================================
 install_nvm() {
     # Must match the NVM_DIR exported by zsh/.zshrc. The nvm installer aborts
@@ -292,7 +249,7 @@ install_nvm() {
 }
 
 # ============================================================================
-# 10. Bun
+# 7. Bun
 # ============================================================================
 install_bun() {
     if command -v bun &>/dev/null; then
@@ -305,7 +262,7 @@ install_bun() {
 }
 
 # ============================================================================
-# 11. Seed the app-rewritten config files
+# 8. Seed the app-rewritten config files
 # ============================================================================
 # Codex, Zed, and pi rewrite their own settings files on every model switch,
 # plugin refresh, or trust prompt, so the live copies are gitignored and only
@@ -360,7 +317,7 @@ seed_local_configs() {
 }
 
 # ============================================================================
-# 12. Backup existing configs & Stow symlinks
+# 9. Backup existing configs & Stow symlinks
 # ============================================================================
 list_stow_files() (
     local package_dir="$1"
@@ -470,7 +427,7 @@ stow_packages() {
 }
 
 # ============================================================================
-# 12. pi coding agent (global CLI + agent deps)
+# 9. pi coding agent (global CLI + agent deps)
 # ============================================================================
 install_pi() {
     if command -v pi &>/dev/null; then
@@ -586,7 +543,7 @@ update_pi() {
 }
 
 # ============================================================================
-# 13. Secrets file template
+# 10. Secrets file template
 # ============================================================================
 setup_secrets() {
     umask 077
@@ -605,7 +562,6 @@ export GROQ_API_KEY=""
 export ANTHROPIC_API_KEY=""
 export OPEN_ROUTER_API_KEY=""
 export XAI_API_KEY=""
-export GEMINI_API_KEY=""
 export OPENAI_API_KEY=""
 export KAMAL_REGISTRY_PASSWORD=""
 # Optional: Pi Exa tools also read ~/.pi/agent/.env
@@ -617,7 +573,7 @@ SECRETS_EOF
 }
 
 # ============================================================================
-# 14. macOS Defaults (optional)
+# 11. macOS Defaults (optional)
 # ============================================================================
 set_macos_defaults() {
     if ((NON_INTERACTIVE == 1)); then
@@ -696,9 +652,6 @@ main() {
     install_zsh_plugins
 
     # Development tools
-    install_tpm
-    install_vim_plug
-    install_rust
     install_nvm
     install_bun
     install_pi
@@ -734,9 +687,7 @@ main() {
     echo "  1. Restart your terminal (or run: source ~/.zshrc)"
     echo "  2. Edit ~/.zshrc.secrets with your API keys"
     echo "  3. Optional: set EXA_API_KEY in ~/.pi/agent/.env for pi Exa tools"
-    echo "  4. In tmux, press prefix + I to install tmux plugins"
-    echo "  5. In vim, run :PlugInstall to install vim plugins"
-    echo "  6. Open Neovim to let lazy.nvim sync plugins"
+    echo "  4. Open Neovim to let lazy.nvim sync plugins"
     echo ""
 }
 

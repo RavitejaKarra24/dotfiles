@@ -120,7 +120,6 @@ source $ZSH/oh-my-zsh.sh
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.config/zsh/theme.zsh ]] || source ~/.config/zsh/theme.zsh
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-[[ -d /usr/local/opt/adoptopenjdk11/bin ]] && path=(/usr/local/opt/adoptopenjdk11/bin $path)
 # eval "$(gh copilot alias -- zsh)"
 
 # Generated for envman. Do not edit.
@@ -188,8 +187,6 @@ function cursor() {
 # Anaconda only if present (avoid hard PATH noise on machines without it)
 [[ -d /opt/homebrew/anaconda3/bin ]] && export PATH="/opt/homebrew/anaconda3/bin:$PATH"
 
-export PATH="/usr/local/opt/openjdk/bin:$PATH"
-
 # --- Editor / Yazi ---
 export EDITOR="nvim"
 export VISUAL="nvim"
@@ -210,12 +207,6 @@ function y() {
 alias n="nvim"
 alias lg="lazygit"
 alias bt="btop"
-gq() {
-  local selected
-  selected="$(ghq list -p | fzf)" || return
-  [[ -n "$selected" ]] || return
-  builtin cd -- "$selected"
-}
 
 if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh)"
@@ -234,95 +225,7 @@ if [ -f "$HOME/Downloads/google-cloud-sdk/completion.zsh.inc" ]; then . "$HOME/D
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-#alias
-alias k="kubectl"
-
-# Mac setup for pomo
-alias work="timer 60m && terminal-notifier -message 'Pomodoro'\
-        -title 'Work Timer is up! Take a Break'\
-        -appIcon \"$HOME/Pictures/pumpkin.png\"\
-        -sound Crystal"
-        
-alias rest="timer 10m && terminal-notifier -message 'Pomodoro'\
-        -title 'Break is over! Get back to work'\
-        -appIcon \"$HOME/Pictures/pumpkin.png\"\
-        -sound Crystal"
-
 [[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path zsh)"
-
-
-if command -v rbenv >/dev/null 2>&1; then
-  eval "$(rbenv init - zsh)"
-fi
-
-#dictionary
-dict() {
-    local word=$1
-    if [[ -z "$word" ]]; then
-        echo "Usage: dict <word>"
-        return 1
-    fi
-
-    echo "Searching for: $word"
-    echo "------------------------------------------"
-
-    # 1. Try Native macOS Offline Dictionary
-    local offline_result
-    offline_result=$(python3 - "$word" <<'PY' 2>/dev/null
-try:
-    from DictionaryServices import DCSCopyTextDefinition
-    import sys
-    word = sys.argv[1]
-    result = DCSCopyTextDefinition(None, word, (0, len(word)))
-    if result:
-        print(result.strip())
-        sys.exit(0)
-    sys.exit(1)
-except Exception:
-    sys.exit(1)
-PY
-)
-
-    if [[ -n "$offline_result" ]]; then
-        echo -e "\033[1;32m[OFFLINE]\033[0m"
-        echo "$offline_result"
-    else
-        # 2. Try Modern Online API (fallback)
-        echo -e "\033[1;34m[ONLINE]\033[0m"
-        
-        # Using the Free Dictionary API + jq for clean formatting
-        # If you don't have 'jq' installed, run: brew install jq
-        local encoded_word
-        encoded_word=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$word") || return
-        local api_url="https://api.dictionaryapi.dev/api/v2/entries/en/$encoded_word"
-        local response
-        if ! response=$(curl --fail --silent --show-error --max-time 10 "$api_url"); then
-            echo "Online lookup failed."
-            return 1
-        fi
-
-        if [[ "$response" == *"title\":\"No Definitions Found"* ]]; then
-             echo "Word not found. (Check your spelling: '$word'?)"
-        else
-            # Extracting just the definitions using python for formatting
-            echo "$response" | python3 -c "
-import sys, json
-try:
-    data = json.load(sys.stdin)
-    for entry in data:
-        print(f'{entry.get(\"word\", \"\").upper()}')
-        for meaning in entry.get(\"meanings\", []):
-            part = meaning.get(\"partOfSpeech\", \"\")
-            print(f'\n[{part}]')
-            for definition in meaning.get(\"definitions\", []):
-                print(f' - {definition.get(\"definition\", \"\")}')
-except:
-    print('Error parsing dictionary data.')
-"
-        fi
-    fi
-    echo "------------------------------------------"
-}
 
 
 # # Play fahh sound on command error
@@ -343,11 +246,6 @@ except:
 [[ -d "$HOME/.lmstudio/bin" ]] && path=($path "$HOME/.lmstudio/bin")
 # End of LM Studio CLI section
 
-alias rust-book='open -a "Zen Browser" ~/dock/raviteja/rust/book/book/index.html'
-
-# >>> grok installer >>>
-[[ -d "$HOME/.grok/bin" ]] && path=("$HOME/.grok/bin" $path)
-# <<< grok installer <<<
 # Global npm bin if available (avoid slow `npm bin -g` every shell)
 [[ -d "$HOME/.npm-global/bin" ]] && path=("$HOME/.npm-global/bin" $path)
 [[ -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin $path)

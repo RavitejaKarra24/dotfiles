@@ -5,9 +5,8 @@ set -Eeuo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 DRY_RUN=0
 PACKAGES=(
-    zsh bash git wezterm vim tmux nvim ghostty karabiner aerospace
-    sketchybar lazygit yazi btop fish atuin spotify-player calcure
-    zed agents codex pi neru
+    zsh bash git wezterm nvim ghostty aerospace sketchybar lazygit
+    yazi btop atuin zed agents codex pi
 )
 STOW_ARGS=(
     --no-folding

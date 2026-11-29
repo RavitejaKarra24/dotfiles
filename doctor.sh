@@ -100,7 +100,7 @@ check_stow() {
     output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-doctor-stow-output.XXXXXX")"
 
     local packages=()
-    for package in zsh bash git wezterm vim tmux nvim ghostty karabiner aerospace sketchybar lazygit yazi btop fish atuin spotify-player calcure zed agents codex pi neru; do
+    for package in zsh bash git wezterm nvim ghostty aerospace sketchybar lazygit yazi btop atuin zed agents codex pi; do
         [[ -d "$ROOT/$package" ]] || continue
         packages+=("$package")
     done
