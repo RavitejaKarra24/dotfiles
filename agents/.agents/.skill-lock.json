@@ -353,6 +353,65 @@
       "skillFolderHash": "91a0c90882608841eaf46dff9a9ddc7eae33c081",
       "installedAt": "2026-07-23T12:34:16.521Z",
       "updatedAt": "2026-07-23T12:34:16.521Z"
+    },
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "skillFolderHash": "3df14e2d3a89459bf300614be9247e3ce74798f8",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-11-15T15:52:37.947Z",
+      "updatedAt": "2026-11-15T15:52:37.947Z"
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "skillFolderHash": "f551b6e0d219fdda0b6abf277f8f915b3127d1e9",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-11-15T15:52:37.947Z",
+      "updatedAt": "2026-11-15T15:52:37.947Z"
+    },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "skillFolderHash": "ce24892bd2d4b9e7fd5ac9b95c03175e18bef388",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-11-15T15:52:37.947Z",
+      "updatedAt": "2026-11-15T15:52:37.947Z"
+    },
+    "diagnosing-bugs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/diagnosing-bugs/SKILL.md",
+      "skillFolderHash": "5fdd6cc53385395441910b026c72d71768e993d4",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-11-15T15:52:37.947Z",
+      "updatedAt": "2026-11-15T15:52:37.947Z"
+    },
+    "prototype": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/mattpocock/skills.git",
+      "skillPath": "skills/engineering/prototype/SKILL.md",
+      "skillFolderHash": "e41d92e171f074a2b6887d8f6faca4a15c83d1ca",
+      "pluginName": "mattpocock-skills",
+      "installedAt": "2026-11-15T15:52:37.947Z",
+      "updatedAt": "2026-11-15T15:52:37.947Z"
+    },
+    "swift-testing-pro": {
+      "source": "twostraws/swift-testing-agent-skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/twostraws/Swift-Testing-Agent-Skill.git",
+      "skillPath": "swift-testing-pro/SKILL.md",
+      "skillFolderHash": "809f32e9abf0369b2460286cc87f0aad205ee26c",
+      "installedAt": "2026-11-15T15:52:37.947Z",
+      "updatedAt": "2026-11-15T15:52:37.947Z"
     }
   },
   "dismissed": {

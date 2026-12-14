@@ -40,7 +40,7 @@ usage() {
 Usage: ./update.sh [--dry-run] [--greedy] [--help]
 
 Update detected system-wide package managers, runtimes, global CLI packages,
-Mac App Store apps, and editor extensions.
+AI coding agents, Mac App Store apps, and editor extensions.
 
 Options:
   -n, --dry-run  Print the update tasks without changing anything
@@ -150,6 +150,43 @@ brew_manages() {
     [[ "$command_path" == "$BREW_PREFIX"/* ]]
 }
 
+update_pinned_codex_daemon() {
+    local label="Sync pinned Codex daemon with Homebrew CLI"
+    local selected_package="${CODEX_HOME:-$HOME/.codex}/packages/app-server-daemon/current"
+    local release_dir codex_cli cli_version daemon_version daemon_status running_version
+
+    if ! release_dir="$(CDPATH='' cd -P "$selected_package" 2>/dev/null && pwd -P)" ||
+        [[ "${release_dir##*/}" != local-* ]]; then
+        skip_step "$label" "no pinned local daemon package"
+        return
+    fi
+
+    codex_cli="$(command -v codex)"
+    if ((DRY_RUN)); then
+        run_step "$label if versions differ" "$codex_cli" app-server daemon update --from-cli --yes
+        return
+    fi
+
+    if ! cli_version="$("$codex_cli" --version 2>/dev/null)" ||
+        ! daemon_version="$("$selected_package/bin/codex" --version 2>/dev/null)"; then
+        skip_step "$label" "could not read both versions"
+    elif [[ "$cli_version" == "$daemon_version" ]]; then
+        if daemon_status="$("$codex_cli" app-server daemon version 2>/dev/null)" &&
+            [[ "$daemon_status" =~ \"status\"[[:space:]]*:[[:space:]]*\"running\" ]] &&
+            [[ "$daemon_status" =~ \"appServerVersion\"[[:space:]]*:[[:space:]]*\"([^\"]+)\" ]]; then
+            running_version="${BASH_REMATCH[1]}"
+            if [[ "$running_version" != "${cli_version##* }" ]]; then
+                run_step "Restart Codex daemon ($running_version -> ${cli_version##* })" \
+                    "$codex_cli" app-server daemon restart
+                return
+            fi
+        fi
+        skip_step "$label" "already matches $cli_version"
+    else
+        run_step "$label" "$codex_cli" app-server daemon update --from-cli --yes
+    fi
+}
+
 update_global_npm_packages() {
     local root package path
     local packages=()
@@ -181,7 +218,7 @@ update_global_npm_packages() {
         return
     fi
 
-    run_step "Update global npm packages (TypeScript, pi, etc.)" \
+    run_step "Update global npm packages" \
         npm update --global "${packages[@]}"
 }
 
@@ -219,9 +256,25 @@ update_cargo_packages() {
                 run_step "Update Anchor CLI to the latest version" avm update
             elif brew_manages "$package"; then
                 skip_step "Cargo package: $package" "shadowed by Homebrew"
+            elif [[ "$source_url" == /* ]]; then
+                skip_step "Cargo package: $package" "local path install ($source_url)"
             elif [[ -n "$source_url" ]]; then
-                run_step "Update Cargo package: $package" \
-                    cargo install --git "$source_url" "$package" --locked --force
+                local git_url="${source_url%%\?*}"
+                if [[ "$source_url" == *\?* ]]; then
+                    local query="${source_url#*\?}"
+                    case "$query" in
+                    branch=*)
+                        run_step "Update Cargo package: $package" \
+                            cargo install --git "$git_url" --branch "${query#branch=}" "$package" --locked --force
+                        ;;
+                    *)
+                        skip_step "Cargo package: $package" "pinned git source ($query)"
+                        ;;
+                    esac
+                else
+                    run_step "Update Cargo package: $package" \
+                        cargo install --git "$git_url" "$package" --locked --force
+                fi
             else
                 run_step "Update Cargo package: $package" \
                     cargo install "$package" --locked
@@ -235,7 +288,7 @@ update_cargo_packages() {
 }
 
 update_go_binaries() {
-    local go_bin
+    local go_bin go_path
     local binary
     local package
     local seen=''
@@ -243,10 +296,14 @@ update_go_binaries() {
 
     go_bin="$(go env GOBIN 2>/dev/null)"
     if [[ -z "$go_bin" ]]; then
-        go_bin="$(go env GOPATH 2>/dev/null)/bin"
+        go_path="$(go env GOPATH 2>/dev/null)"
+        go_path="${go_path%%:*}"
+        if [[ -n "$go_path" ]]; then
+            go_bin="$go_path/bin"
+        fi
     fi
 
-    if [[ ! -d "$go_bin" ]]; then
+    if [[ -z "$go_bin" || ! -d "$go_bin" ]]; then
         skip_step "Go-installed CLI packages" "none installed"
         return
     fi
@@ -259,18 +316,17 @@ update_go_binaries() {
         )"
         [[ -n "$package" ]] || continue
 
-        case "
-$seen
-" in
-        *"
-$package
-"*)
+        if [[ $'\n'"$seen" == *$'\n'"$package"$'\n'* ]]; then
             continue
-            ;;
-        esac
+        fi
 
         seen="${seen}${package}"$'\n'
         found=1
+
+        if [[ "$package" != */* || "${package%%/*}" != *.* ]]; then
+            skip_step "Go package: $package" "not a remote module path"
+            continue
+        fi
 
         if brew_manages "$(basename "$binary")"; then
             skip_step "Go package: $package" "shadowed by Homebrew"
@@ -304,9 +360,10 @@ update_user_gems() {
 }
 
 show_versions() {
+    local title="${1:-Installed runtime versions}"
     local version
 
-    section "Installed runtime versions"
+    section "$title"
 
     if has brew; then
         brew --version | sed -n '1p'
@@ -349,8 +406,7 @@ else
     # Close the pipe and let tee drain, otherwise exiting can truncate the log.
     trap 'exec 1>&- 2>&-; wait' EXIT
     printf 'Log: %s\n' "$DOTFILES_UPDATE_LOG"
-    section "Pre-update version snapshot"
-    show_versions
+    show_versions "Pre-update version snapshot"
 fi
 
 section "Homebrew packages and applications"
@@ -365,6 +421,9 @@ if has brew; then
     fi
 else
     skip_step "Homebrew formulae and casks" "brew not installed"
+fi
+if brew_manages codex; then
+    update_pinned_codex_daemon
 fi
 
 section "JavaScript and TypeScript"
@@ -448,6 +507,34 @@ if has gem; then
     update_user_gems
 else
     skip_step "User-installed Ruby gems" "gem not installed"
+fi
+
+section "AI coding agents"
+if has agy; then
+    run_step "Update Antigravity CLI" agy update
+else
+    skip_step "Antigravity CLI" "agy not installed"
+fi
+
+if has pi; then
+    run_step "Update pi coding agent" pi update
+    run_step "Update installed pi extension packages" pi update --extensions
+else
+    skip_step "pi coding agent and extensions" "pi not installed"
+fi
+
+if has claude; then
+    if brew_manages claude claude-code; then
+        if ((GREEDY_CASKS)); then
+            skip_step "Claude Code" "managed by Homebrew"
+        else
+            skip_step "Claude Code" "managed by Homebrew (rerun with --greedy to upgrade)"
+        fi
+    else
+        run_step "Update Claude Code" claude update
+    fi
+else
+    skip_step "Claude Code" "claude not installed"
 fi
 
 section "Applications and editor extensions"

@@ -44,9 +44,11 @@ check_shell_syntax() {
     done < <(find "$ROOT" \( -name node_modules -o -name .git -o -name skills \) -prune \
         -o -type f \( -name '*.sh' -o -name .bashrc -o -name sketchybarrc \) -print)
 
-    while IFS= read -r file; do
-        zsh -n "$file" || result=1
-    done < <(find "$ROOT/zsh" -type f \( -name '*.zsh' -o -name '.zshrc' -o -name '.zshenv' -o -name '.zprofile' \) -print)
+    if [[ -d "$ROOT/zsh" ]]; then
+        while IFS= read -r file; do
+            zsh -n "$file" || result=1
+        done < <(find "$ROOT/zsh" -type f \( -name '*.zsh' -o -name '.zshrc' -o -name '.zshenv' -o -name '.zprofile' \) -print)
+    fi
     return "$result"
 }
 
@@ -96,23 +98,32 @@ check_stow() {
         '--ignore=(^|/)(auth|trust|models-store)\.json$'
         '--ignore=.*\.(log|tmp|bak|swp|swo)$'
     )
-    target="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-doctor-stow.XXXXXX")"
-    output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-doctor-stow-output.XXXXXX")"
+    target="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-doctor-stow.XXXXXX")" || return 1
+    output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-doctor-stow-output.XXXXXX")" || {
+        rm -rf -- "$target"
+        return 1
+    }
 
     local packages=()
     for package in zsh bash git wezterm nvim ghostty aerospace sketchybar lazygit yazi btop atuin zed agents codex pi; do
         [[ -d "$ROOT/$package" ]] || continue
         packages+=("$package")
     done
+    if ((${#packages[@]} == 0)); then
+        echo "No stow packages found under $ROOT" >&2
+        rm -rf -- "$target"
+        rm -f -- "$output"
+        return 1
+    fi
     stow --simulate --verbose -d "$ROOT" -t "$target" "${stow_args[@]}" "${packages[@]}" >"$output" 2>&1 || result=1
     if ((result != 0)); then
         cat "$output" >&2
     fi
 
     local forbidden='node_modules|\.pi/agent/(sessions|workflows|bin)(/| )|\.pi/agent/(auth|trust|models-store)\.json|\.pi/agent/\.env( |$)'
-    if rg -q "$forbidden" "$output"; then
+    if grep -Eq "$forbidden" "$output"; then
         echo "Stow plan contains a dependency, runtime, or secret path:" >&2
-        rg "$forbidden" "$output" | head -20 >&2
+        grep -Em 20 "$forbidden" "$output" >&2 || true
         result=1
     fi
     rm -rf -- "$target"
@@ -151,8 +162,11 @@ PY
 check_nvim() {
     local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
     local state_home cache_home
-    state_home="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-doctor-nvim-state.XXXXXX")"
-    cache_home="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-doctor-nvim-cache.XXXXXX")"
+    state_home="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-doctor-nvim-state.XXXXXX")" || return 1
+    cache_home="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-doctor-nvim-cache.XXXXXX")" || {
+        rm -rf -- "$state_home"
+        return 1
+    }
     local result=0
     env \
         DOTFILES_DOCTOR=1 \

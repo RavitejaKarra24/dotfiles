@@ -31,7 +31,12 @@ class BootstrapTests(unittest.TestCase):
 
     def run_function(self, script, command):
         source = (ROOT / script).read_text()
-        marker = '\nmain "$@"' if script == "install.sh" else '\nrun_check "Bootstrap regression tests"'
+        if script == "install.sh":
+            marker = '\nmain "$@"'
+        elif script == "update.sh":
+            marker = "\nprintf '%sDeveloper environment updater%s\\n'"
+        else:
+            marker = '\nrun_check "Bootstrap regression tests"'
         source = source.split(marker, 1)[0]
         setup = f"""
 ROOT={shlex.quote(str(self.repo))}
@@ -423,6 +428,208 @@ setup_pi_agent
         missing = subprocess.run(command, text=True, capture_output=True)
         self.assertEqual(missing.returncode, 1)
         self.assertIn("missing-skill", missing.stdout)
+
+    @unittest.skipUnless(shutil.which("stow"), "Stow is unavailable")
+    def test_backup_conflicting_directory_records_manifest_and_restores(self):
+        self.write("zsh/.config/tool", "managed file\n")
+        conflict_dir = self.home / ".config/tool"
+        conflict_dir.mkdir(parents=True)
+        (conflict_dir / "saved.txt").write_text("user data\n")
+        result = self.run_function("install.sh", 'PACKAGES=(zsh); stow_packages "$TEST_TARGET"')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertTrue(conflict_dir.is_symlink())
+        manifest = self.fixture / "backup/manifest.tsv"
+        self.assertTrue(manifest.exists())
+        self.assertIn("\t-\n", manifest.read_text())
+        conflict_dir.unlink()
+        restored = subprocess.run(
+            [BASH, str(ROOT / "restore.sh"), "--manifest", str(manifest), "--apply"],
+            text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
+        self.assertTrue(conflict_dir.is_dir())
+        self.assertEqual((conflict_dir / "saved.txt").read_text(), "user data\n")
+
+    def test_pi_skill_deps_install_next_to_real_package_json(self):
+        skill_dir = self.repo / "pi/.pi/agent/skills/pi-skills/browser-tools"
+        pkg = self.write("pi/.pi/agent/skills/pi-skills/browser-tools/package.json", "{}\n")
+        self.write("pi/.pi/agent/skills/pi-skills/browser-tools/package-lock.json", "{}\n")
+        stowed = self.home / ".pi/agent/skills/pi-skills/browser-tools"
+        stowed.mkdir(parents=True)
+        (stowed / "package.json").symlink_to(pkg)
+        result = self.run_function("install.sh", r'''
+HOME="$TEST_TARGET"
+npm() { printf '%s|%s\n' "$PWD" "$*" >> "$TEST_TARGET/npm-calls"; }
+install_pi_skill_deps
+''')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        calls = (self.home / "npm-calls").read_text().splitlines()
+        self.assertEqual(calls, [f"{skill_dir.resolve()}|ci --ignore-scripts --no-fund --no-audit"])
+
+    def test_setup_secrets_does_not_leak_umask(self):
+        result = self.run_function("install.sh", r'''
+HOME="$TEST_TARGET"
+umask 022
+setup_secrets
+printf 'umask=%s\n' "$(umask)"
+''')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("umask=0022", result.stdout)
+        self.assertEqual((self.home / ".zshrc.secrets").stat().st_mode & 0o777, 0o600)
+
+    def test_restore_handles_missing_backup_dir_and_missing_manifest_arg(self):
+        env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin"}
+        no_dir = subprocess.run(
+            [BASH, str(ROOT / "restore.sh")],
+            text=True, capture_output=True, env=env, timeout=10,
+        )
+        self.assertEqual(no_dir.returncode, 1)
+        self.assertIn("No backup manifest found", no_dir.stderr)
+
+        missing_arg = subprocess.run(
+            [BASH, str(ROOT / "restore.sh"), "--manifest"],
+            text=True, capture_output=True, env=env, timeout=10,
+        )
+        self.assertEqual(missing_arg.returncode, 2)
+        self.assertIn("Missing value for --manifest", missing_arg.stderr)
+
+    def test_uninstall_rejects_unknown_options_and_non_package_directories(self):
+        for arg, expected_msg in [
+            ("--unknown-flag", "Unknown option"),
+            ("tests", "Unknown package"),
+            ("seeds", "Unknown package"),
+        ]:
+            with self.subTest(arg=arg):
+                result = subprocess.run(
+                    [BASH, str(ROOT / "uninstall.sh"), "--dry-run", arg],
+                    text=True, capture_output=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(expected_msg, result.stderr)
+
+    def test_update_dry_run_includes_ai_coding_agents(self):
+        fake_bin = self.fixture / "bin"
+        fake_bin.mkdir()
+        for tool in ("agy", "pi", "claude"):
+            script = fake_bin / tool
+            script.write_text("#!/bin/sh\nexit 0\n")
+            script.chmod(0o755)
+        result = subprocess.run(
+            [BASH, str(ROOT / "update.sh"), "--dry-run"],
+            text=True,
+            capture_output=True,
+            env={"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(self.home)},
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for expected in (
+            "agy update",
+            "pi update ",
+            "pi update --extensions",
+            "claude update",
+        ):
+            self.assertIn(expected, result.stdout)
+
+    def test_update_cargo_and_go_edge_cases(self):
+        go_bin = self.fixture / "go1/bin"
+        go_bin.mkdir(parents=True)
+        (go_bin / "localbin").write_text("stub\n")
+        (go_bin / "remotebin").write_text("stub\n")
+        result = self.run_function("update.sh", f'''
+DRY_RUN=1
+brew_manages() {{ return 1; }}
+has() {{ return 1; }}
+cargo() {{
+    cat <<'EOF'
+localpkg v0.1.0 (/tmp/localpkg):
+    localpkg
+branchpkg v0.1.0 (https://github.com/org/repo?branch=dev#123456):
+    branchpkg
+tagpkg v0.1.0 (https://github.com/org/repo?tag=v1.0#123456):
+    tagpkg
+EOF
+}}
+go() {{
+    case "$1 $2" in
+    "env GOBIN") printf '' ;;
+    "env GOPATH") printf '%s:%s\\n' {shlex.quote(str(self.fixture / 'go1'))} {shlex.quote(str(self.fixture / 'go2'))} ;;
+    "version -m")
+        case "$3" in
+        *localbin) printf '\\tpath\\tcommand-line-arguments\\n' ;;
+        *remotebin) printf '\\tpath\\tgithub.com/example/remotebin\\n' ;;
+        esac
+        ;;
+    esac
+}}
+update_cargo_packages
+update_go_binaries
+''')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("[SKIP] Cargo package: localpkg (local path install (/tmp/localpkg))", result.stdout)
+        self.assertIn("cargo install --git https://github.com/org/repo --branch dev branchpkg --locked --force", result.stdout)
+        self.assertIn("[SKIP] Cargo package: tagpkg (pinned git source (tag=v1.0))", result.stdout)
+        self.assertIn("[SKIP] Go package: command-line-arguments (not a remote module path)", result.stdout)
+        self.assertIn("go install github.com/example/remotebin@latest", result.stdout)
+
+    def test_update_pinned_codex_daemon_syncs_non_interactively(self):
+        fake_bin = self.fixture / "bin"
+        fake_bin.mkdir()
+        calls_log = self.home / "codex-calls"
+        codex_cli = fake_bin / "codex"
+        codex_cli.write_text(
+            "#!/bin/bash\n"
+            'if [[ "$1" == --version ]]; then echo "codex-cli 0.177.1"; exit 0; fi\n'
+            'if [[ "$*" == "app-server daemon version" ]]; then\n'
+            '    echo "${FAKE_DAEMON_STATUS:-}"\n'
+            '    exit "${FAKE_DAEMON_STATUS_RC:-0}"\n'
+            "fi\n"
+            f'printf "%s\\n" "$*" >> {shlex.quote(str(calls_log))}\n'
+        )
+        codex_cli.chmod(0o755)
+
+        codex_home = self.home / ".codex"
+        daemon_root = codex_home / "packages/app-server-daemon"
+        release = daemon_root / "releases/local-deadbeef-aarch64-apple-darwin"
+        (release / "bin").mkdir(parents=True)
+        daemon_bin = release / "bin/codex"
+        daemon_bin.write_text('#!/bin/bash\necho "codex-cli ${FAKE_DAEMON_VERSION}"\n')
+        daemon_bin.chmod(0o755)
+        (daemon_root / "current").symlink_to(release)
+
+        # Outdated pinned daemon updates with --yes even without a TTY.
+        outdated = self.run_function("update.sh", f'''
+export PATH={shlex.quote(str(fake_bin))}:"$PATH"
+export CODEX_HOME={shlex.quote(str(codex_home))}
+export FAKE_DAEMON_VERSION=0.175.0
+update_pinned_codex_daemon
+''')
+        self.assertEqual(outdated.returncode, 0, outdated.stdout + outdated.stderr)
+        self.assertEqual(calls_log.read_text().splitlines(), ["app-server daemon update --from-cli --yes"])
+        calls_log.unlink()
+
+        # Matching package with stale running process restarts the daemon.
+        stale_running = self.run_function("update.sh", f'''
+export PATH={shlex.quote(str(fake_bin))}:"$PATH"
+export CODEX_HOME={shlex.quote(str(codex_home))}
+export FAKE_DAEMON_VERSION=0.177.1
+export FAKE_DAEMON_STATUS='{{"status":"running","cliVersion":"0.177.1","appServerVersion":"0.175.0"}}'
+update_pinned_codex_daemon
+''')
+        self.assertEqual(stale_running.returncode, 0, stale_running.stdout + stale_running.stderr)
+        self.assertEqual(calls_log.read_text().splitlines(), ["app-server daemon restart"])
+        calls_log.unlink()
+
+        # Matching package and running daemon skips cleanly.
+        up_to_date = self.run_function("update.sh", f'''
+export PATH={shlex.quote(str(fake_bin))}:"$PATH"
+export CODEX_HOME={shlex.quote(str(codex_home))}
+export FAKE_DAEMON_VERSION=0.177.1
+export FAKE_DAEMON_STATUS='{{"status":"running","cliVersion":"0.177.1","appServerVersion":"0.177.1"}}'
+update_pinned_codex_daemon
+''')
+        self.assertEqual(up_to_date.returncode, 0, up_to_date.stdout + up_to_date.stderr)
+        self.assertIn("already matches codex-cli 0.177.1", up_to_date.stdout)
+        self.assertFalse(calls_log.exists())
 
 
 if __name__ == "__main__":

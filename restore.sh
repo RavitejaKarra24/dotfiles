@@ -9,8 +9,19 @@ while (($# > 0)); do
     case "$1" in
     --apply) APPLY=1 ;;
     --manifest)
+        if (($# < 2)) || [[ -z "$2" || "$2" == -* ]]; then
+            echo "Missing value for --manifest" >&2
+            exit 2
+        fi
+        MANIFEST="$2"
         shift
-        MANIFEST="${1:-}"
+        ;;
+    --manifest=*)
+        MANIFEST="${1#*=}"
+        if [[ -z "$MANIFEST" ]]; then
+            echo "Missing value for --manifest" >&2
+            exit 2
+        fi
         ;;
     -h | --help)
         echo "Usage: $0 [--manifest PATH] [--apply]"
@@ -25,8 +36,8 @@ while (($# > 0)); do
     shift
 done
 
-if [[ -z "$MANIFEST" ]]; then
-    MANIFEST="$(find "$HOME/.dotfiles-backup" -name manifest.tsv -type f 2>/dev/null | sort | tail -1)"
+if [[ -z "$MANIFEST" && -d "$HOME/.dotfiles-backup" ]]; then
+    MANIFEST="$(find "$HOME/.dotfiles-backup" -name manifest.tsv -type f 2>/dev/null | sort | tail -1 || true)"
 fi
 [[ -f "$MANIFEST" ]] || {
     echo "No backup manifest found. Pass --manifest PATH." >&2
@@ -34,13 +45,17 @@ fi
 }
 
 echo "Manifest: $MANIFEST"
-while IFS=$'\t' read -r target backup type checksum; do
-    [[ "$target" == "target" ]] && continue
+while IFS=$'\t' read -r target backup type checksum || [[ -n "$target" ]]; do
+    [[ "$target" == "target" && "$backup" == "backup" ]] && continue
     [[ -e "$backup" || -L "$backup" ]] || {
         echo "Missing backup: $backup" >&2
         exit 1
     }
-    if [[ "$checksum" != "-" && -f "$backup" ]]; then
+    if [[ "$checksum" != "-" ]]; then
+        if [[ ! -f "$backup" || -L "$backup" ]]; then
+            echo "Expected regular file backup for checksum verification: $backup" >&2
+            exit 1
+        fi
         actual="$(shasum -a 256 "$backup" | awk '{print $1}')"
         [[ "$actual" == "$checksum" ]] || {
             echo "Checksum mismatch: $backup" >&2
@@ -59,10 +74,10 @@ if ((APPLY == 0)); then
     exit 0
 fi
 
-while IFS=$'\t' read -r target backup _type _checksum; do
-    [[ "$target" == "target" ]] && continue
-    mkdir -p "$(dirname "$target")"
-    mv "$backup" "$target"
+while IFS=$'\t' read -r target backup _type _checksum || [[ -n "$target" ]]; do
+    [[ "$target" == "target" && "$backup" == "backup" ]] && continue
+    mkdir -p -- "$(dirname "$target")"
+    mv -- "$backup" "$target"
 done <"$MANIFEST"
 
 echo "Backup restored successfully."

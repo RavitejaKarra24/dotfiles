@@ -261,3 +261,6 @@ codex-personal() {
 codex-work() {
     CODEX_HOME="$HOME/.codex-accounts/work" command codex "$@"
 }
+
+# Added by Antigravity IDE
+export PATH="/Users/ravitejakarra/.antigravity-ide/antigravity-ide/bin:$PATH"

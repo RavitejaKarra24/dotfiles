@@ -94,20 +94,29 @@ show_dry_run() {
     fi
 
     local target output planned
-    target="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-stow.XXXXXX")"
-    output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-stow-output.XXXXXX")"
+    target="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-stow.XXXXXX")" || return 1
+    output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-stow-output.XXXXXX")" || {
+        rm -rf -- "$target"
+        return 1
+    }
     local package packages=()
     for package in "${PACKAGES[@]}"; do
         [[ -d "$DOTFILES_DIR/$package" ]] || continue
         packages+=("$package")
     done
+    if ((${#packages[@]} == 0)); then
+        warn "No stow packages found under $DOTFILES_DIR"
+        rm -rf -- "$target"
+        rm -f -- "$output"
+        return 0
+    fi
     if ! stow --simulate --verbose -d "$DOTFILES_DIR" -t "$target" "${STOW_ARGS[@]}" "${packages[@]}" >"$output" 2>&1; then
         cat "$output" >&2
         rm -rf -- "$target"
         rm -f -- "$output"
         return 1
     fi
-    planned="$(rg -c '^(LINK|MKDIR):' "$output" 2>/dev/null || echo 0)"
+    planned="$(awk '/^(LINK|MKDIR):/ { n++ } END { print n + 0 }' "$output")"
     success "Stow simulation is conflict-free ($planned planned links/directories)"
     rm -rf -- "$target"
     rm -f -- "$output"
@@ -188,7 +197,7 @@ install_oh_my_zsh() {
         success "Oh-My-Zsh already installed"
     else
         info "Installing Oh-My-Zsh..."
-        sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+        KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
         success "Oh-My-Zsh installed"
     fi
 }
@@ -252,7 +261,7 @@ install_nvm() {
 # 7. Bun
 # ============================================================================
 install_bun() {
-    if command -v bun &>/dev/null; then
+    if command -v bun &>/dev/null || [ -x "$HOME/.bun/bin/bun" ]; then
         success "Bun already installed"
     else
         info "Installing Bun..."
@@ -337,6 +346,10 @@ stow_packages() {
     local manifest="$BACKUP_DIR/manifest.tsv"
     local backup_created=0
     local package
+    if ! command -v stow >/dev/null 2>&1; then
+        error "GNU Stow is required to link dotfiles (install it via Homebrew first)"
+        return 1
+    fi
     for package in "${PACKAGES[@]}"; do
         local pkg_dir="$DOTFILES_DIR/$package"
         [ -d "$pkg_dir" ] || continue
@@ -409,10 +422,12 @@ stow_packages() {
                         printf 'target\tbackup\ttype\tsha256\n' >"$manifest"
                         backup_created=1
                     fi
-                    mkdir -p "$(dirname "$backup_path")"
-                    mv "$target" "$backup_path"
+                    mkdir -p -- "$(dirname "$backup_path")"
+                    mv -- "$target" "$backup_path"
                     local checksum="-"
-                    [[ -f "$backup_path" ]] && checksum="$(shasum -a 256 "$backup_path" | awk '{print $1}')"
+                    if [[ -f "$backup_path" ]]; then
+                        checksum="$(shasum -a 256 "$backup_path" | awk '{print $1}')"
+                    fi
                     printf '%s\t%s\t%s\t%s\n' "$target" "$backup_path" "$(stat -f %HT "$backup_path")" "$checksum" >>"$manifest"
                     info "  Backed up: ~/$rel_path"
                 fi
@@ -427,7 +442,7 @@ stow_packages() {
 }
 
 # ============================================================================
-# 9. pi coding agent (global CLI + agent deps)
+# 10. pi coding agent (global CLI + agent deps)
 # ============================================================================
 install_pi() {
     if command -v pi &>/dev/null; then
@@ -462,19 +477,22 @@ install_pi_skill_deps() {
         "pi-skills/browser-tools"
         "pi-skills/youtube-transcript"
     )
-    local relative dir
+    local relative dir install_dir
     for relative in "${approved[@]}"; do
         dir="$pi_skills/$relative"
         [[ -f "$dir/package.json" ]] || continue
-        if [ -d "$dir/node_modules" ]; then
+        # Node resolves ESM imports from the real stow path of the script, not
+        # the symlinked skill directory under ~/.pi/agent/skills.
+        install_dir="$(cd "$(dirname "$(realpath "$dir/package.json")")" && pwd)"
+        if [ -d "$install_dir/node_modules" ]; then
             continue
         fi
-        if [[ ! -f "$dir/package-lock.json" ]]; then
+        if [[ ! -f "$install_dir/package-lock.json" ]]; then
             warn "Skipping unlocked skill dependency: $relative"
             continue
         fi
         info "Installing locked dependencies for $relative..."
-        (cd "$dir" && npm ci --ignore-scripts --no-fund --no-audit)
+        (cd "$install_dir" && npm ci --ignore-scripts --no-fund --no-audit)
     done
 }
 
@@ -543,17 +561,20 @@ update_pi() {
 }
 
 # ============================================================================
-# 10. Secrets file template
+# 11. Secrets file template
 # ============================================================================
 setup_secrets() {
-    umask 077
     if [ -f "$HOME/.zshrc.secrets" ]; then
-        chmod 600 "$HOME/.zshrc.secrets"
+        if [ ! -L "$HOME/.zshrc.secrets" ]; then
+            chmod 600 "$HOME/.zshrc.secrets"
+        fi
         success "Secrets file already exists at ~/.zshrc.secrets"
     else
         warn "No ~/.zshrc.secrets file found!"
         info "Creating template at ~/.zshrc.secrets"
-        cat >"$HOME/.zshrc.secrets" <<'SECRETS_EOF'
+        (
+            umask 077
+            cat >"$HOME/.zshrc.secrets" <<'SECRETS_EOF'
 # API Keys and Secrets - DO NOT COMMIT THIS FILE
 # Fill in your API keys below
 
@@ -567,13 +588,14 @@ export KAMAL_REGISTRY_PASSWORD=""
 # Optional: Pi Exa tools also read ~/.pi/agent/.env
 export EXA_API_KEY=""
 SECRETS_EOF
+        )
         chmod 600 "$HOME/.zshrc.secrets"
         warn "Edit ~/.zshrc.secrets and add your API keys"
     fi
 }
 
 # ============================================================================
-# 11. macOS Defaults (optional)
+# 12. macOS Defaults (optional)
 # ============================================================================
 set_macos_defaults() {
     if ((NON_INTERACTIVE == 1)); then
@@ -581,7 +603,7 @@ set_macos_defaults() {
         return
     fi
     echo ""
-    read -p "$(echo -e "${YELLOW}Set recommended macOS defaults? (y/n): ${NC}")" -n 1 -r
+    read -p "$(echo -e "${YELLOW}Set recommended macOS defaults? (y/n): ${NC}")" -n 1 -r || REPLY=""
     echo ""
 
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then

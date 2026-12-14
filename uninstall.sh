@@ -4,10 +4,11 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 DRY_RUN=0
-PACKAGES=(
+ALL_PACKAGES=(
     zsh bash git wezterm nvim ghostty aerospace sketchybar lazygit
     yazi btop atuin zed agents codex pi
 )
+PACKAGES=("${ALL_PACKAGES[@]}")
 STOW_ARGS=(
     --no-folding
     '--ignore=(^|/)\.DS_Store$'
@@ -17,6 +18,15 @@ STOW_ARGS=(
     '--ignore=.*\.(log|tmp|bak|swp|swo)$'
 )
 
+is_known_package() {
+    local candidate="$1"
+    local known
+    for known in "${ALL_PACKAGES[@]}"; do
+        [[ "$candidate" == "$known" ]] && return 0
+    done
+    return 1
+}
+
 while (($# > 0)); do
     case "$1" in
     --dry-run) DRY_RUN=1 ;;
@@ -24,6 +34,14 @@ while (($# > 0)); do
         echo "Usage: $0 [--dry-run] [package...]"
         echo "Removes the stow-managed symlinks. Packages and application data stay."
         exit 0
+        ;;
+    --)
+        shift
+        break
+        ;;
+    -*)
+        echo "Unknown option: $1" >&2
+        exit 2
         ;;
     *) break ;;
     esac
@@ -33,16 +51,25 @@ if (($# > 0)); then
     PACKAGES=("$@")
 fi
 
+if ! command -v stow >/dev/null 2>&1; then
+    echo "GNU Stow is required to remove managed links." >&2
+    exit 1
+fi
+
 for package in "${PACKAGES[@]}"; do
-    [[ -d "$ROOT/$package" ]] || {
+    if ! is_known_package "$package" || [[ ! -d "$ROOT/$package" ]]; then
         echo "Unknown package: $package" >&2
         exit 2
-    }
+    fi
     args=(--delete --verbose -d "$ROOT" -t "$HOME" "${STOW_ARGS[@]}" "$package")
     if ((DRY_RUN == 1)); then
         output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-unstow-output.XXXXXX")"
-        stow --simulate "${args[@]}" >"$output" 2>&1
-        count="$(rg -c '^UNLINK:' "$output" 2>/dev/null || echo 0)"
+        if ! stow --simulate "${args[@]}" >"$output" 2>&1; then
+            cat "$output" >&2
+            rm -f -- "$output"
+            exit 1
+        fi
+        count="$(awk '/^UNLINK:/ { n++ } END { print n + 0 }' "$output")"
         printf '%s: %s managed links would be removed\n' "$package" "$count"
         rm -f -- "$output"
     else
