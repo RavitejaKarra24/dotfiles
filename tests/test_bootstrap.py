@@ -7,7 +7,6 @@ import subprocess
 import tempfile
 import unittest
 
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BASH = "/bin/bash"
 
@@ -51,6 +50,7 @@ find() {{ command find "$@" | sort; }}
         harness.write_text(source + setup + command + "\n")
         return subprocess.run(
             [BASH, "--noprofile", "--norc", str(harness)],
+            check=False,
             text=True,
             capture_output=True,
             cwd=self.repo,
@@ -133,6 +133,7 @@ exit "$FAILURES"
                 result = subprocess.run(
                     ["gitleaks", "detect", "--no-git", "--source", str(self.repo),
                      "--config", str(ROOT / ".gitleaks.toml"), "--no-banner", "--redact"],
+                    check=False,
                     text=True, capture_output=True, timeout=20,
                 )
                 self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
@@ -158,6 +159,7 @@ exit "$FAILURES"
         target.unlink()
         restored = subprocess.run(
             [BASH, str(ROOT / "restore.sh"), "--manifest", str(self.fixture / "backup/manifest.tsv"), "--apply"],
+            check=False,
             text=True, capture_output=True, timeout=10,
         )
         self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
@@ -209,6 +211,59 @@ exit "$FAILURES"
         self.assertEqual(external.read_text(), "external\n")
         self.assertEqual((self.home / ".other").read_text(), "original other\n")
         self.assertFalse((self.fixture / "backup").exists())
+
+    @unittest.skipUnless(shutil.which("zsh"), "Zsh is unavailable")
+    def test_zsh_node_selection_and_yazi_failure(self):
+        local_bin = self.home / ".local/bin"
+        local_bin.mkdir(parents=True)
+        for name in ("node", "fzf", "atuin", "zoxide"):
+            tool = local_bin / name
+            tool.write_text("#!/bin/sh\n" + ("echo system\n" if name == "node" else "exit 0\n"))
+            tool.chmod(0o755)
+        nvm = self.home / ".nvm"
+        nvm.mkdir()
+        (nvm / "nvm.sh").write_text('node() { echo managed; }\nnvm() { echo loaded; }\n')
+        for expected in ("system", "managed"):
+            if expected == "managed":
+                (nvm / "versions/node").mkdir(parents=True)
+            result = subprocess.run(
+                ["zsh", "-f", "-c", '''
+source zsh/.zshrc
+node
+nvm
+yazi() { return 23; }
+y
+'''],
+                cwd=ROOT,
+                env={"HOME": str(self.home), "TMPDIR": str(self.fixture), "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"},
+                text=True, capture_output=True, timeout=10, check=False,
+            )
+            self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
+            self.assertEqual(result.stdout.splitlines(), [expected, "loaded"])
+            self.assertFalse(list(self.fixture.glob("yazi-cwd.*")))
+
+    def test_sketchybar_network_uses_link_bytes_with_or_without_a_mac_address(self):
+        script = ROOT / "sketchybar/.config/sketchybar/plugins/network.sh"
+        for address in ("aa:bb:cc:dd:ee:ff", ""):
+            with self.subTest(address=address):
+                harness = r'''
+route() { echo 'interface: en0'; }
+date() { echo 105; }
+netstat() {
+    echo "en0 1500 <Link#1> $ADDRESS 30 0 6120 15 0 65 0"
+    echo 'en0 1500 10.0.0 10.0.0.1 30 - 99999 15 - 65 -'
+}
+sketchybar() { echo "$*"; }
+echo '100 1000 en0' > "$TMPDIR/sketchybar_net_prev_$UID"
+source "$1"
+'''
+                result = subprocess.run(
+                    [BASH, "-c", harness, "test", str(script)],
+                    env={"ADDRESS": address, "NAME": "network", "TMPDIR": str(self.fixture), "PATH": "/usr/bin:/bin"},
+                    text=True, capture_output=True, timeout=10, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(result.stdout.strip(), "--set network label=1.0 KB/s")
 
     def test_yazi_diagnostic_has_terminal_and_preserves_failures(self):
         diagnostic = r'''#!/bin/bash
@@ -281,12 +336,24 @@ install_nvm
         self.assertIn("NVM already installed", result.stdout)
 
     def test_pi_updates_follow_setup_but_never_run_in_dry_run(self):
-        functions = (
-            "preflight show_dry_run install_xcode_cli install_homebrew install_brew_packages "
-            "disable_sketchybar_brew_service install_oh_my_zsh install_zsh_plugins "
-            "install_nvm install_bun install_pi "
-            "seed_local_configs stow_packages setup_pi_agent setup_secrets set_macos_defaults"
-        ).split()
+        functions = [
+            "preflight",
+            "show_dry_run",
+            "install_xcode_cli",
+            "install_homebrew",
+            "install_brew_packages",
+            "disable_sketchybar_brew_service",
+            "install_oh_my_zsh",
+            "install_zsh_plugins",
+            "install_nvm",
+            "install_bun",
+            "install_pi",
+            "seed_local_configs",
+            "stow_packages",
+            "setup_pi_agent",
+            "setup_secrets",
+            "set_macos_defaults",
+        ]
         stubs = "\n".join(
             f'{name}() {{ echo {name} >> "$TEST_TARGET/steps"; }}' for name in functions
         )
@@ -364,6 +431,23 @@ setup_pi_agent
                 (ROOT / "seeds/pi" / name).read_bytes(),
             )
 
+    def test_seeding_handles_folded_links_but_rejects_external_parents(self):
+        config = self.write("codex/.codex/config.toml", "original\n")
+        parent = self.home / ".codex"
+        parent.symlink_to(config.parent, target_is_directory=True)
+        command = 'HOME="$TEST_TARGET" seed_local_configs'
+        result = self.run_function("install.sh", command)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        parent.unlink()
+        external = self.fixture / "external"
+        external.mkdir()
+        (external / "config.toml").write_text("outside\n")
+        parent.symlink_to(external, target_is_directory=True)
+        refused = self.run_function("install.sh", command)
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("symlinked directory", refused.stdout)
+        self.assertEqual(config.read_text(), "original\n")
+
     def test_seeding_adopts_unlinked_live_config_from_home(self):
         for name in ("settings.json", "mcp.json", "spark.json"):
             self.write(f"seeds/pi/{name}", (ROOT / "seeds/pi" / name).read_text())
@@ -398,6 +482,7 @@ setup_pi_agent
         self.write("pi/scripts/check-pi-host.mjs", "// repository-only checker\n")
         result = subprocess.run(
             ["stow", "--no-folding", "-d", str(self.repo), "-t", str(self.home), "pi"],
+            check=False,
             text=True, capture_output=True, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -414,18 +499,18 @@ setup_pi_agent
         policy = self.write("policy.txt", "# comment\nexample\n")
         command = ["python3", str(ROOT / "skill-policy.py"), "--policy", str(policy),
                    "--root", str(self.repo / "skills")]
-        check = subprocess.run(command, text=True, capture_output=True)
+        check = subprocess.run(command, text=True, capture_output=True, check=False)
         self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
         self.assertIn("model-visible", check.stdout)
-        applied = subprocess.run([*command, "--apply"], text=True, capture_output=True)
+        applied = subprocess.run([*command, "--apply"], text=True, capture_output=True, check=False)
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
         self.assertEqual(
             skill.read_text(),
             "---\nname: example\ndescription: An example.\ndisable-model-invocation: true\n---\n\nBody.\n",
         )
-        self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        self.assertEqual(subprocess.run(command, capture_output=True, check=False).returncode, 0)
         policy.write_text("example\nmissing-skill\n")
-        missing = subprocess.run(command, text=True, capture_output=True)
+        missing = subprocess.run(command, text=True, capture_output=True, check=False)
         self.assertEqual(missing.returncode, 1)
         self.assertIn("missing-skill", missing.stdout)
 
@@ -444,6 +529,7 @@ setup_pi_agent
         conflict_dir.unlink()
         restored = subprocess.run(
             [BASH, str(ROOT / "restore.sh"), "--manifest", str(manifest), "--apply"],
+            check=False,
             text=True, capture_output=True, timeout=10,
         )
         self.assertEqual(restored.returncode, 0, restored.stdout + restored.stderr)
@@ -481,6 +567,7 @@ printf 'umask=%s\n' "$(umask)"
         env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin"}
         no_dir = subprocess.run(
             [BASH, str(ROOT / "restore.sh")],
+            check=False,
             text=True, capture_output=True, env=env, timeout=10,
         )
         self.assertEqual(no_dir.returncode, 1)
@@ -488,10 +575,42 @@ printf 'umask=%s\n' "$(umask)"
 
         missing_arg = subprocess.run(
             [BASH, str(ROOT / "restore.sh"), "--manifest"],
+            check=False,
             text=True, capture_output=True, env=env, timeout=10,
         )
         self.assertEqual(missing_arg.returncode, 2)
         self.assertIn("Missing value for --manifest", missing_arg.stderr)
+
+    def test_restore_checks_all_parents_before_consuming_any_backup(self):
+        first = self.write("saved/first", "one")
+        second = self.write("saved/second", "two")
+        manifest = self.write(
+            "manifest.tsv",
+            f"{self.home}/first\t{first}\tfile\t-\n"
+            f"{self.home}/blocked/second\t{second}\tfile\t-\n",
+        )
+        (self.home / "blocked").write_text("not a directory")
+        result = subprocess.run(
+            [BASH, str(ROOT / "restore.sh"), "--apply", "--manifest", str(manifest)],
+            check=False,
+            text=True, capture_output=True, timeout=10,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid restore parent", result.stderr)
+        self.assertTrue(first.exists() and second.exists())
+        self.assertFalse((self.home / "first").exists())
+
+    def test_uninstall_validates_the_whole_request_before_unlinking(self):
+        stow = self.write("bin/stow", '#!/bin/sh\ntouch "$HOME/stow-called"\n')
+        stow.chmod(0o755)
+        result = subprocess.run(
+            [BASH, str(ROOT / "uninstall.sh"), "zsh", "bogus"],
+            check=False,
+            env={"HOME": str(self.home), "PATH": f"{stow.parent}:/usr/bin:/bin"},
+            text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse((self.home / "stow-called").exists())
 
     def test_uninstall_rejects_unknown_options_and_non_package_directories(self):
         for arg, expected_msg in [
@@ -502,6 +621,7 @@ printf 'umask=%s\n' "$(umask)"
             with self.subTest(arg=arg):
                 result = subprocess.run(
                     [BASH, str(ROOT / "uninstall.sh"), "--dry-run", arg],
+                    check=False,
                     text=True, capture_output=True, timeout=10,
                 )
                 self.assertEqual(result.returncode, 2)
@@ -516,6 +636,7 @@ printf 'umask=%s\n' "$(umask)"
             script.chmod(0o755)
         result = subprocess.run(
             [BASH, str(ROOT / "update.sh"), "--dry-run"],
+            check=False,
             text=True,
             capture_output=True,
             env={"PATH": f"{fake_bin}:/usr/bin:/bin", "HOME": str(self.home)},
@@ -529,6 +650,24 @@ printf 'umask=%s\n' "$(umask)"
             "claude update",
         ):
             self.assertIn(expected, result.stdout)
+
+    def test_update_rejects_partial_package_inventories(self):
+        result = self.run_function("update.sh", '''
+DRY_RUN=1
+npm() {
+    if [[ $1 == root ]]; then echo /packages; return; fi
+    echo /packages/partial
+    return 1
+}
+cargo() { echo 'partial v1.0.0:'; return 1; }
+update_global_npm_packages
+update_cargo_packages
+[[ ${#FAILED[@]} == 2 ]]
+''')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("none installed", result.stdout)
+        self.assertNotIn("partial", result.stdout)
+        self.assertEqual(result.stderr.count("[FAIL]"), 2)
 
     def test_update_cargo_and_go_edge_cases(self):
         go_bin = self.fixture / "go1/bin"

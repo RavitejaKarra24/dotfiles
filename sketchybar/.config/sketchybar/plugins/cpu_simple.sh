@@ -2,8 +2,7 @@
 
 source "$CONFIG_DIR/colors.sh"
 
-CORES=$(sysctl -n hw.logicalcpu 2>/dev/null || echo 1)
-CPU=$(ps -A -o %cpu | awk -v cores="$CORES" '
+CPU=$(ps -A -o %cpu= | awk -v cores="${1:-1}" '
   { total += $1 }
   END {
     if (cores < 1) cores = 1

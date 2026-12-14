@@ -85,7 +85,7 @@ static bool external_display_is_connected(bool *has_external) {
   }
 
   CGError result = CGGetOnlineDisplayList(count, displays, &count);
-  if (result != kCGErrorSuccess) {
+  if (result != kCGErrorSuccess || count == 0) {
     free(displays);
     return false;
   }
@@ -244,7 +244,7 @@ int main(void) {
   // Callbacks handle plug/unplug immediately. The timer also recovers from a
   // missed event, a wake-up race, or SketchyBar exiting while using only the Mac.
   CFRunLoopTimerRef timer = CFRunLoopTimerCreate(
-      kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + 2.0, 2.0, 0, 0,
+      kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + 15.0, 15.0, 0, 0,
       periodic_reconcile, NULL);
   if (timer == NULL) {
     CGDisplayRemoveReconfigurationCallback(display_configuration_changed, NULL);

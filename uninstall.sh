@@ -51,16 +51,19 @@ if (($# > 0)); then
     PACKAGES=("$@")
 fi
 
+for package in "${PACKAGES[@]}"; do
+    if ! is_known_package "$package" || [[ ! -d "$ROOT/$package" ]]; then
+        echo "Unknown package: $package" >&2
+        exit 2
+    fi
+done
+
 if ! command -v stow >/dev/null 2>&1; then
     echo "GNU Stow is required to remove managed links." >&2
     exit 1
 fi
 
 for package in "${PACKAGES[@]}"; do
-    if ! is_known_package "$package" || [[ ! -d "$ROOT/$package" ]]; then
-        echo "Unknown package: $package" >&2
-        exit 2
-    fi
     args=(--delete --verbose -d "$ROOT" -t "$HOME" "${STOW_ARGS[@]}" "$package")
     if ((DRY_RUN == 1)); then
         output="$(mktemp "${TMPDIR:-/tmp}/dotfiles-unstow-output.XXXXXX")"

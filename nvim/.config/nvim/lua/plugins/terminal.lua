@@ -2,6 +2,8 @@ return {
   "nvim-lua/plenary.nvim",
   config = function()
     local run_commands = {
+      c = "gcc %s -o %s && %s",
+      cpp = "g++ %s -o %s && %s",
       javascript = "node %s",
       typescript = "bun run %s",
       python = "python3 %s",
@@ -14,6 +16,12 @@ return {
       ruby = "ruby %s",
       java = "javac -d %s %s && java -cp %s %s",
     }
+
+    -- Pass commands straight to the shell: :terminal expands % and # in paths.
+    local function terminal(cmd, height)
+      vim.cmd("botright " .. height .. "new")
+      vim.fn.jobstart(cmd, { term = true })
+    end
 
     local function run_file()
       local ft = vim.bo.filetype
@@ -37,29 +45,22 @@ return {
           vim.fn.shellescape(file),
           vim.fn.shellescape(output_dir),
           vim.fn.shellescape(classname)
-        ) .. "; status=$?; rm -rf " .. vim.fn.shellescape(output_dir) .. "; exit $status"
+        ) .. "; rc=$?; rm -rf " .. vim.fn.shellescape(output_dir) .. "; exit $rc"
       elseif ft == "c" or ft == "cpp" then
-        local output = vim.fn.tempname()
-        local compiler = ft == "c" and "gcc" or "g++"
-        cmd = string.format(
-          "%s %s -o %s && %s; status=$?; rm -f %s; exit $status",
-          compiler,
-          vim.fn.shellescape(file),
-          vim.fn.shellescape(output),
-          vim.fn.shellescape(output),
-          vim.fn.shellescape(output)
-        )
+        local output = vim.fn.shellescape(vim.fn.tempname())
+        cmd = string.format(template, vim.fn.shellescape(file), output, output)
+          .. "; rc=$?; rm -f " .. output .. "; exit $rc"
       else
         cmd = string.format(template, vim.fn.shellescape(file))
       end
 
-      vim.cmd("botright 15split | terminal " .. cmd)
+      terminal(cmd, 15)
     end
 
     local function run_custom()
       vim.ui.input({ prompt = "Run command: " }, function(cmd)
         if not cmd or cmd == "" then return end
-        vim.cmd("botright 15split | terminal " .. cmd)
+        terminal(cmd, 15)
       end)
     end
 
@@ -133,11 +134,11 @@ return {
       end
 
       if pkg then
-        vim.cmd("botright 10split | terminal " .. pm .. " " .. vim.fn.shellescape(pkg))
+        terminal(pm .. " " .. vim.fn.shellescape(pkg), 10)
       else
         vim.ui.input({ prompt = pm .. " " }, function(input)
           if not input or input == "" then return end
-          vim.cmd("botright 10split | terminal " .. pm .. " " .. vim.fn.shellescape(input))
+          terminal(pm .. " " .. vim.fn.shellescape(input), 10)
         end)
       end
     end

@@ -26,11 +26,17 @@ return {
       "vimdoc",
       "yaml",
     }
-    local available = {}
-    for _, lang in ipairs(treesitter.get_available()) do
-      available[lang] = true
-    end
+    -- Scan the install directories once, not on every FileType event.
+    local installed = {}
     local pending = {}
+    local available
+    local function refresh_installed()
+      installed = {}
+      for _, lang in ipairs(treesitter.get_installed()) do
+        installed[lang] = true
+      end
+    end
+    refresh_installed()
 
     local function enable(buf)
       if not vim.api.nvim_buf_is_valid(buf) or not vim.api.nvim_buf_is_loaded(buf) then
@@ -42,11 +48,15 @@ return {
     end
 
     local function install(langs)
+      if vim.env.DOTFILES_DOCTOR or #langs == 0 then
+        return
+      end
       for _, lang in ipairs(langs) do
         pending[lang] = true
       end
       treesitter.install(langs):await(function(err, success)
         vim.schedule(function()
+          refresh_installed()
           for _, lang in ipairs(langs) do
             pending[lang] = nil
           end
@@ -69,14 +79,18 @@ return {
         if not lang then
           return
         end
-        if available[lang] and not pending[lang]
-          and not vim.list_contains(treesitter.get_installed(), lang) then
-          install({ lang })
+        if not installed[lang] and not pending[lang] then
+          available = available or treesitter.get_available()
+          if vim.list_contains(available, lang) then
+            install({ lang })
+          end
         end
         enable(event.buf)
       end,
     })
 
-    install(languages)
+    install(vim.tbl_filter(function(lang)
+      return not installed[lang]
+    end, languages))
   end,
 }

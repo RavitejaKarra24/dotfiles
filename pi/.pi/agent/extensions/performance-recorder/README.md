@@ -1,4 +1,4 @@
-# Local performance metadata recorder (Pi 1.5.2)
+# Local performance metadata recorder for Pi
 
 New, dependency-free personal extension. Pi discovers `~/.pi/agent/extensions/performance-recorder/index.ts` on the next startup or `/reload` unless excluded in settings. Recording defaults **on**, as approved in improvement decision 12. This change does not edit Pi settings, other extensions, credentials, telemetry settings, or historical sessions. The integration owner handles resource enablement/exclusions.
 
@@ -58,7 +58,7 @@ node ~/.pi/agent/node_modules/prettier/bin/prettier.cjs --check \
   pi/.pi/agent/extensions/performance-recorder pi/scripts/check-pi-host.mjs
 ```
 
-The checker follows the managed launcher's `install/current-version` pointer (**1.5.2** when verified), not an old retained release or npm's PATH. CI can select an installed package root with `PI_TEST_HOST` and its agent directory with `PI_CODING_AGENT_DIR`. It invokes the already-installed compiler with a temporary isolated strict config mapped to the actual host declarations, emits into a temporary directory, runs fixtures through the actual host file loader and `ExtensionRunner`, and removes its temporary output. Third-party declaration checking is skipped; recorder and typed host fixtures are checked. No package versions/lockfiles/root configs change.
+The checker follows the managed launcher's `install/current-version` pointer, not an old retained release or npm's PATH. CI can select an installed package root with `PI_TEST_HOST` and its agent directory with `PI_CODING_AGENT_DIR`. It invokes the already-installed compiler with a temporary isolated strict config mapped to the actual host declarations, emits into a temporary directory, runs fixtures through the actual host file loader and `ExtensionRunner`, and removes its temporary output. Third-party declaration checking is skipped; recorder and typed host fixtures are checked. No package versions/lockfiles/root configs change.
 
 Fixtures block attempted network connections and use in-memory session managers and a registry that throws on access: no provider/auth discovery, MCP startup, CLI bootstrap, credential files, or `.env` reads. Synthetic secret canaries cover excluded fields, malformed metadata, unknown names, nested summary deduplication, structured child correlation, disabled/cross-instance behavior, reload/cancellation, bounds/retention, filesystem errors, and symlink/hardlink/FIFO escapes. Tests do not write production performance data. No new dependency or lint package is required; strict/no-unused compiler checks plus installed Prettier are the scoped checks. The checker exports host resolution/import helpers for the integration owner to extend later.
 

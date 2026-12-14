@@ -298,7 +298,21 @@ seed_local_configs() {
         # A real (unlinked) file in $HOME is what the app has been writing to,
         # so it is the live state. Adopt it before Stow would move it aside and
         # link an older repo copy or a fresh seed in its place.
+        if [[ -L "$dest" ]]; then
+            error "Refusing to seed through a repository symlink: $dest"
+            return 1
+        fi
         if [[ -f "$live" && ! -L "$live" ]]; then
+            # A folded directory link already exposes the repository copy.
+            [[ "$live" -ef "$dest" ]] && continue
+            local parent="${live%/*}"
+            while [[ "$parent" != "$HOME" && -n "$parent" ]]; do
+                if [[ -L "$parent" ]]; then
+                    error "Refusing to adopt config through a symlinked directory: $parent"
+                    return 1
+                fi
+                parent="${parent%/*}"
+            done
             if [[ -e "$dest" ]] && ! cmp -s "$live" "$dest"; then
                 mkdir -p "$BACKUP_DIR/$(dirname "$dest_rel")"
                 cp -p "$dest" "$BACKUP_DIR/$dest_rel"

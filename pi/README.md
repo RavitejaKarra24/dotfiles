@@ -101,7 +101,7 @@ npm test
 npm run format:check
 ```
 
-The root workspace and account-pool lockfile pin **Pi 1.5.2**. CLI/RPC fixtures
+The root workspace and account-pool lockfiles pin the same Pi SDK version. CLI/RPC fixtures
 use the managed launcher (or explicit `PI_TEST_CLI`) and assert its version;
 recorder checks follow `install/current-version` (or explicit `PI_TEST_HOST`).
 These are synthetic local checks, not live-provider or manual TUI verification.

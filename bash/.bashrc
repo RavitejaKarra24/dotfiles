@@ -1,18 +1,22 @@
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-[[ -f ~/.bash-preexec.sh ]] && source ~/.bash-preexec.sh
-eval "$(atuin init bash)"
+if [[ -d "$HOME/.local/bin" && ":$PATH:" != *":$HOME/.local/bin:"* ]]; then
+    export PATH="$HOME/.local/bin:$PATH"
+fi
+if [[ -d "$HOME/.lmstudio/bin" && ":$PATH:" != *":$HOME/.lmstudio/bin:"* ]]; then
+    export PATH="$PATH:$HOME/.lmstudio/bin"
+fi
+[[ ! -r "$HOME/.cargo/env" ]] || source "$HOME/.cargo/env"
 
-[[ "$TERM_PROGRAM" == "kiro" ]] && . "$(kiro --locate-shell-integration-path bash)"
-. "$HOME/.cargo/env"
-
-
-export XDG_CONFIG_HOME="$HOME/.config"
-
-# Added by LM Studio CLI (lms)
-export PATH="$PATH:/Users/ravitejakarra/.lmstudio/bin"
-# End of LM Studio CLI section
-
-
-
-# Added by Antigravity CLI installer
-export PATH="/Users/ravitejakarra/.local/bin:$PATH"
+[[ $- == *i* ]] || return 0
+[[ ! -r "$HOME/.bash-preexec.sh" ]] || source "$HOME/.bash-preexec.sh"
+if command -v atuin >/dev/null; then
+    eval "$(atuin init bash)"
+fi
+if [[ ${TERM_PROGRAM:-} == kiro ]] && command -v kiro >/dev/null; then
+    if kiro_init="$(kiro --locate-shell-integration-path bash)" && [[ -r "$kiro_init" ]]; then
+        # shellcheck disable=SC1090
+        source "$kiro_init"
+    fi
+    unset kiro_init
+fi

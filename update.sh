@@ -104,9 +104,12 @@ run_step() {
         return 0
     fi
 
-    FAILED+=("$label")
-    printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$label" >&2
-    return 0
+    fail_step "$label"
+}
+
+fail_step() {
+    FAILED+=("$1")
+    printf '%s[FAIL]%s %s\n' "$RED" "$RESET" "$1" >&2
 }
 
 skip_step() {
@@ -188,12 +191,12 @@ update_pinned_codex_daemon() {
 }
 
 update_global_npm_packages() {
-    local root package path
+    local root package path inventory
     local packages=()
 
-    root="$(npm root --global 2>/dev/null)"
-    if [[ -z "$root" ]]; then
-        skip_step "Global npm packages" "cannot resolve the global prefix"
+    if ! root="$(npm root --global)" || [[ -z "$root" ]] ||
+        ! inventory="$(npm ls --global --depth=0 --parseable)"; then
+        fail_step "List global npm packages"
         return
     fi
 
@@ -211,7 +214,7 @@ update_global_npm_packages() {
         fi
 
         packages+=("$package")
-    done < <(npm ls --global --depth=0 --parseable 2>/dev/null)
+    done <<<"$inventory"
 
     if ((${#packages[@]} == 0)); then
         skip_step "Global npm packages" "none installed"
@@ -238,8 +241,13 @@ update_global_bun_packages() {
 update_cargo_packages() {
     local line
     local package
-    local source_url
+    local source_url inventory
     local found=0
+
+    if ! inventory="$(cargo install --list)"; then
+        fail_step "List Cargo-installed CLI packages"
+        return
+    fi
 
     while IFS= read -r line; do
         [[ "$line" == " "* ]] && continue
@@ -280,7 +288,7 @@ update_cargo_packages() {
                     cargo install "$package" --locked
             fi
         fi
-    done < <(cargo install --list 2>/dev/null)
+    done <<<"$inventory"
 
     if ((! found)); then
         skip_step "Cargo-installed CLI packages" "none installed"
@@ -412,6 +420,10 @@ fi
 section "Homebrew packages and applications"
 if has brew; then
     run_step "Refresh Homebrew metadata" brew update
+    # Manual upgrades check every time; this batch just refreshed metadata.
+    if ((${#FAILED[@]} == 0)); then
+        export HOMEBREW_NO_AUTO_UPDATE=1
+    fi
     run_step "Upgrade Homebrew formulae" brew upgrade --formula --yes
     if ((GREEDY_CASKS)); then
         run_step "Upgrade Homebrew casks (including auto-updating apps)" \
@@ -557,6 +569,10 @@ else
 fi
 
 if ((DRY_RUN)); then
+    if ((${#FAILED[@]} > 0)); then
+        echo "Dry run incomplete: could not inventory all packages." >&2
+        exit 1
+    fi
     printf '\n%sDry run complete.%s Run %s./update.sh%s to apply these updates.\n' \
         "$GREEN" "$RESET" "$BOLD" "$RESET"
     exit 0

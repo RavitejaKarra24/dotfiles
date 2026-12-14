@@ -45,6 +45,9 @@ each project so dependency changes, lockfiles, and tests stay together.
 |---------|---------|
 | `aerospace/` | AeroSpace tiling window manager |
 | `zsh/` | Shell config (Oh My Zsh, Atuin, fzf, zoxide) |
+| `bash/` | Bash fallback with optional shell integrations |
+| `atuin/` | History filters and search settings |
+| `zed/` | Zed editor configuration |
 | `nvim/` | Neovim (Lazy, LSP, FFF, oil, gitsigns, …) |
 | `ghostty/` | Ghostty terminal |
 | `wezterm/` | WezTerm terminal |
@@ -69,13 +72,15 @@ Neovim keybindings: see [`nvim/.config/nvim/README.md`](nvim/.config/nvim/README
 
 Codex, Zed, and pi rewrite their own settings files whenever a model is switched, a plugin refreshes, or a directory is trusted. Because those files are Stow symlinks into this repository, every such change dirtied the working tree with values that are timestamps, absolute paths into app bundles, or client hashes.
 
-Three files are therefore gitignored and stay machine-local:
+Five files are therefore gitignored and stay machine-local:
 
 | Live file (gitignored) | Tracked seed | Why it churns |
 |---|---|---|
 | `codex/.codex/config.toml` | `seeds/codex/config.toml` | Project trust entries, marketplace timestamps, plugin state, app version, browser client hashes |
 | `zed/.config/zed/settings.json` | `seeds/zed/settings.json` | `agent.default_model` rewritten on every model switch |
 | `pi/.pi/agent/settings.json` | `seeds/pi/settings.json` | `lastChangelogVersion` rewritten on upgrade |
+| `pi/.pi/agent/mcp.json` | `seeds/pi/mcp.json` | Local MCP server settings |
+| `pi/.pi/agent/spark.json` | `seeds/pi/spark.json` | Local Spark preferences |
 
 The seeds hold the settings worth carrying to another Mac. `install.sh` copies a seed into place only when the live file is missing, so an existing machine's state is never overwritten. To carry a deliberate change to another Mac, edit the seed by hand — changing the setting in the app alone no longer reaches the repository, which is the point.
 
@@ -91,9 +96,11 @@ The seeds hold the settings worth carrying to another Mac. `install.sh` copies a
 - **Alt + Shift + …** → move window to workspace
 - AeroSpace starts a display-aware controller: SketchyBar runs on the built-in
   Mac display and stops whenever an external monitor is connected
-- Unplugging the monitor turns SketchyBar back on. The controller also checks
-  every two seconds to recover after sleep or an unexpected bar exit.
-- Workspace changes trigger SketchyBar updates while the bar is running
+- Display callbacks handle plug/unplug immediately. A 15-second fallback
+  recovers after missed events or an unexpected bar exit. Network and CPU
+  readings refresh every 5 and 8 seconds respectively.
+- Workspace indicators are off. To enable them, source `items/aerospace.sh`
+  in `sketchybarrc` and uncomment the matching AeroSpace workspace hook.
 
 Installer stows `aerospace`; AeroSpace's display controller is the single owner
 of SketchyBar startup.
@@ -115,7 +122,8 @@ of SketchyBar startup.
 
 ## Shell (zsh)
 
-- **Lazy NVM** — loads only on first `nvm` / `node` / `npm` / `npx`
+- **Lazy NVM** — `nvm` loads on demand. With no NVM versions or default,
+  `node`, `npm`, and `npx` go directly to the system installation.
 - Single fzf init; larger history (5000) with Atuin primary
 - Conditional Anaconda PATH
 - `EDITOR` / `VISUAL` = nvim
@@ -149,7 +157,7 @@ Stow package `pi/` → `~/.pi/agent` (extensions, theme, settings, package deps)
 - Installer runs `npm install -g @earendil-works/pi-coding-agent` if needed, then `npm ci` in the unified workspace
 - Theme: `github-dark-default`; package `npm:pi-spark` with its dark theme filtered to avoid collisions
 - Secrets stay local: `auth.json`, `.env`, `sessions/`, `models-store.json` (not in git)
-- Optional Firecrawl: `FIRECRAWL_API_KEY` in `~/.pi/agent/.env`
+- Optional Exa search: `EXA_API_KEY` in `~/.pi/agent/.env`
 
 Details: [`pi/README.md`](pi/README.md).
 
@@ -157,7 +165,7 @@ Details: [`pi/README.md`](pi/README.md).
 
 Stow package `codex/` links only durable configuration into the existing `~/.codex/` directory. Authentication, sessions, history, caches, generated files, and other runtime state remain machine-local.
 
-Because the live files are Stow symlinks, edits made through `~/.codex/config.toml` (or the other tracked config paths) update this repository directly.
+Edits to `~/.codex/config.toml` stay machine-local. Copy portable settings to `seeds/codex/config.toml` deliberately.
 
 Details: [`codex/README.md`](codex/README.md).
 
@@ -174,5 +182,5 @@ bootstrap regression tests, and a disposable Stow plan without the Pi test suite
 The secret scan checks current tracked and unignored files, including unstaged
 edits; machine-local settings and credentials stay outside that scan. Run the
 bootstrap regression tests alone with `python3 tests/test_bootstrap.py`.
-Yazi's application check needs terminal access. This personal repository is
-intentionally macOS-only and uses local validation rather than hosted CI.
+The Yazi check creates its own pseudo-terminal. The Pi workflow also runs
+synthetic extension and bootstrap checks in CI; the desktop checks need macOS.

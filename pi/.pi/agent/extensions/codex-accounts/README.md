@@ -1,6 +1,6 @@
 # Codex accounts for Pi
 
-Local extension, tested with synthetic CLI/RPC fixtures against installed Pi **1.5.2** (development dependencies are pinned to the same version), installed at `~/.pi/agent/extensions/codex-accounts/` and discovered automatically. Default model: `openai-codex/gpt-6.1-sol`, confirmed by [OpenAI's current model documentation](https://learn.chatgpt.com/docs/models) on October 4, 2026. It uses ChatGPT subscription authentication at the Codex backend.
+Pi discovers this extension at `~/.pi/agent/extensions/codex-accounts/`. It uses ChatGPT subscription authentication at the Codex backend. The synthetic CLI/RPC tests check that the installed Pi version matches the SDK pinned in `package.json`. The fresh-install model is set in `seeds/pi/settings.json`.
 
 Restart Pi or run `/reload` in an existing session. Continue using the `openai-codex` provider for automatic routing. Direct selection of `openai-codex-personal` or `openai-codex-work` pins one account and bypasses the pool.
 

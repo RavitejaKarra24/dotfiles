@@ -37,7 +37,7 @@ while (($# > 0)); do
 done
 
 if [[ -z "$MANIFEST" && -d "$HOME/.dotfiles-backup" ]]; then
-    MANIFEST="$(find "$HOME/.dotfiles-backup" -name manifest.tsv -type f 2>/dev/null | sort | tail -1 || true)"
+    MANIFEST="$(find "$HOME/.dotfiles-backup" -mindepth 2 -maxdepth 2 -name manifest.tsv -type f 2>/dev/null | sort | tail -1 || true)"
 fi
 [[ -f "$MANIFEST" ]] || {
     echo "No backup manifest found. Pass --manifest PATH." >&2
@@ -47,6 +47,21 @@ fi
 echo "Manifest: $MANIFEST"
 while IFS=$'\t' read -r target backup type checksum || [[ -n "$target" ]]; do
     [[ "$target" == "target" && "$backup" == "backup" ]] && continue
+    if [[ "$target" != /* || "$backup" != /* || -z "$checksum" ]]; then
+        echo "Invalid restore manifest entry: $target" >&2
+        exit 1
+    fi
+    # Check every parent before consuming the first backup. A missing directory
+    # is fine, but mkdir -p cannot repair a file in the middle of a path.
+    parent="${target%/*}"
+    while [[ -n "$parent" && "$parent" != "$HOME" ]]; do
+        if [[ (-e "$parent" || -L "$parent") && ! -d "$parent" ]] ||
+            [[ "$parent" == "$HOME"/* && -L "$parent" ]]; then
+            echo "Invalid restore parent: $parent" >&2
+            exit 1
+        fi
+        parent="${parent%/*}"
+    done
     [[ -e "$backup" || -L "$backup" ]] || {
         echo "Missing backup: $backup" >&2
         exit 1

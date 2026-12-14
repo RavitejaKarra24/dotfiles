@@ -23,5 +23,6 @@ require("lazy").setup({
   spec = {
     { import = "plugins" },
   },
+  install = { missing = vim.env.DOTFILES_DOCTOR == nil },
   lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json",
 })

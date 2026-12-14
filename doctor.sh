@@ -174,7 +174,7 @@ check_nvim() {
         XDG_DATA_HOME="$data_home" \
         XDG_STATE_HOME="$state_home" \
         XDG_CACHE_HOME="$cache_home" \
-        nvim --headless '+qa' >/dev/null 2>&1 || result=1
+        nvim --headless '+if !empty(v:errmsg) | cquit | endif' '+qa' || result=1
     rm -rf -- "$state_home" "$cache_home"
     return "$result"
 }
